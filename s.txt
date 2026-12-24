@@ -1,0 +1,36 @@
+== janmejaybhoi/cotton-disease-dataset files seen: 300
+   25 Cotton Disease/test/diseased cotton leaf
+   28 Cotton Disease/test/diseased cotton plant
+   26 Cotton Disease/test/fresh cotton leaf
+   27 Cotton Disease/test/fresh cotton plant
+   194 Cotton Disease/train/diseased cotton leaf
+== nirmalsankalana/plantdoc-dataset files seen: 300
+   2 
+   10 test/Apple_Scab_Leaf
+   9 test/Apple_leaf
+   10 test/Apple_rust_leaf
+   8 test/Bell_pepper_leaf
+   9 test/Bell_pepper_leaf_spot
+   11 test/Blueberry_leaf
+   10 test/Cherry_leaf
+   4 test/Corn_Gray_leaf_spot
+   12 test/Corn_leaf_blight
+   10 test/Corn_rust_leaf
+   9 test/Peach_leaf
+   14 test/Potato_leaf_early_blight
+   8 test/Potato_leaf_late_blight
+   7 test/Raspberry_leaf
+   8 test/Soyabean_leaf
+   6 test/Squash_Powdery_mildew_leaf
+   8 test/Strawberry_leaf
+   9 test/Tomato_Early_blight_leaf
+   12 test/Tomato_Septoria_leaf_spot
+   8 test/Tomato_leaf
+   9 test/Tomato_leaf_bacterial_spot
+   10 test/Tomato_leaf_late_blight
+   10 test/Tomato_leaf_mosaic_virus
+   15 test/Tomato_leaf_yellow_virus
+   6 test/Tomato_mold_leaf
+   12 test/grape_leaf
+   8 test/grape_leaf_black_rot
+   46 train/Apple_Scab_Leaf

@@ -1,0 +1,120 @@
+HOW TO RUN THE PROJECT (Windows, PowerShell)
+=============================================
+
+You need three programs running at the same time, each in its own terminal.
+Start them in this order: 1) model service, 2) backend, 3) frontend.
+
+STEP 0: CLONE AND CHECK REQUIREMENTS (new computer)
+---------------------------------------------------
+Clone the project (needs Git):
+    git clone https://github.com/prash405/cropsDetection.git
+    cd cropsDetection
+
+Run the automatic check. It reports what is installed and what is missing,
+and prints the install link or command for each missing item:
+    powershell -ExecutionPolicy Bypass -File help\check_requirements.ps1
+
+Or check by hand:
+    git --version        (any version)
+    node -v              (18 or later)
+    npm -v               (any version)
+    py --version         (Python 3.12 or 3.14)
+
+If something is missing, install it:
+    Git      https://git-scm.com/downloads
+    Node.js  https://nodejs.org   (choose LTS)
+    Python   https://www.python.org/downloads
+             (tick "Add python.exe to PATH" in the installer)
+After installing, close the terminal, open a new one, and run the check again.
+
+The clone does NOT contain model.pt, classes.json, the dataset, node_modules
+or .venv. Copy the two model files into model\disease\weights\ and install the
+packages in the next section. Run the check again when done. When it prints
+"All requirements are met", go on to "EVERY TIME YOU WANT TO RUN THE APP".
+
+
+BEFORE THE FIRST RUN (one time only)
+------------------------------------
+
+Check that the trained model files exist:
+  g:\cropDetection\model\disease\weights\model.pt
+  g:\cropDetection\model\disease\weights\classes.json
+If they are missing, train on Google Colab first (see README.md, section 6).
+
+Install packages:
+
+  Terminal A:
+    cd g:\cropDetection\model
+    py -m venv .venv
+    .venv\Scripts\activate
+    pip install -r requirements.txt
+
+  Terminal B:
+    cd g:\cropDetection\backend
+    npm install
+
+  Terminal C:
+    cd g:\cropDetection\frontend
+    npm install
+
+If "activate" says scripts are disabled, run this once and retry:
+    Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+
+
+EVERY TIME YOU WANT TO RUN THE APP
+----------------------------------
+Terminal 1: model service (Python, port 8000)
+    cd g:\cropDetection\model
+    .venv\Scripts\activate
+    uvicorn api:app --port 8000
+
+Terminal 2: backend (Node.js, port 5000)
+    cd g:\cropDetection\backend
+    npm start
+
+Terminal 3: frontend (React, port 5173)
+    cd g:\cropDetection\frontend
+    npm run dev
+
+Then open in the browser:
+    http://localhost:5173
+
+Upload a JPEG or PNG leaf photo (max 5 MB) and click Analyze.
+
+To stop a service, click its terminal and press Ctrl + C.
+
+
+QUICK CHECK THAT EACH SERVICE IS UP
+-----------------------------------
+    http://localhost:8000/health      -> {"status":"ok"}
+    http://localhost:5000/api/health  -> {"status":"ok"}
+    http://localhost:5173             -> the web page
+
+The first prediction after starting is slower because the model loads then.
+
+
+COMMON PROBLEMS
+---------------
+"Disease model not trained yet"
+    model.pt or classes.json is missing from model\disease\weights\.
+
+"Model service unavailable"
+    Terminal 1 (uvicorn) is not running, or it is not on port 8000.
+
+"Port already in use"
+    Another copy is still running. Close the old terminal or press Ctrl + C in it.
+
+"python" or "pip" not recognized
+    Use "py" instead, for example: py -m venv .venv
+
+The page loads but Analyze fails
+    Check that all three terminals are running, and that you did not start
+    the frontend before the backend finished starting.
+
+
+TESTING WITH SAMPLE IMAGES
+--------------------------
+The folder g:\cropDetection\test_images\samples contains 38 validation
+photos. Each file name is the correct answer, for example
+Apple___Apple_scab.jpg. Upload one and compare the result with its name.
+(This folder is not stored in Git.)

@@ -16,3 +16,5 @@ model/**/weights/
 *lock.json
 backend/package-lock.json
 frontend/package-lock.json
+
+test_images/
