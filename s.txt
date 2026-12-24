@@ -1,36 +1,28 @@
-== janmejaybhoi/cotton-disease-dataset files seen: 300
-   25 Cotton Disease/test/diseased cotton leaf
-   28 Cotton Disease/test/diseased cotton plant
-   26 Cotton Disease/test/fresh cotton leaf
-   27 Cotton Disease/test/fresh cotton plant
-   194 Cotton Disease/train/diseased cotton leaf
-== nirmalsankalana/plantdoc-dataset files seen: 300
-   2 
-   10 test/Apple_Scab_Leaf
-   9 test/Apple_leaf
-   10 test/Apple_rust_leaf
-   8 test/Bell_pepper_leaf
-   9 test/Bell_pepper_leaf_spot
-   11 test/Blueberry_leaf
-   10 test/Cherry_leaf
-   4 test/Corn_Gray_leaf_spot
-   12 test/Corn_leaf_blight
-   10 test/Corn_rust_leaf
-   9 test/Peach_leaf
-   14 test/Potato_leaf_early_blight
-   8 test/Potato_leaf_late_blight
-   7 test/Raspberry_leaf
-   8 test/Soyabean_leaf
-   6 test/Squash_Powdery_mildew_leaf
-   8 test/Strawberry_leaf
-   9 test/Tomato_Early_blight_leaf
-   12 test/Tomato_Septoria_leaf_spot
-   8 test/Tomato_leaf
-   9 test/Tomato_leaf_bacterial_spot
-   10 test/Tomato_leaf_late_blight
-   10 test/Tomato_leaf_mosaic_virus
-   15 test/Tomato_leaf_yellow_virus
-   6 test/Tomato_mold_leaf
-   12 test/grape_leaf
-   8 test/grape_leaf_black_rot
-   46 train/Apple_Scab_Leaf
+========== rupankarmajumdar/crop-pests-dataset
+DESC: AgroPest-12 is a curated dataset containing images of 12 classes of crop insects and pests. Each image is annotated with bounding boxes in **YOLO format**, making the dataset directly usable for object detection tasks. It can also be applied to image classification, enabling dual use in agricultural AI research.  The dataset consists of high-quality pest images captured in natural agricultural environments, along with annotation files in .txt format (class x_center y_center width height). This makes it suitable for training and benchmarking deep learning models such as **YOLOv5**, **YOLOv8**, **YOLOv11**, **Faster R-CNN**, and **EfficientDet** for detection, as well as ResNet, EfficientNet, 
+   1   [.yaml]
+   19 test/images  [.jpg]
+========== cubeai/insect-pest-detection-for-yolo
+DESC: 
+   1   [.yaml]
+   19 train/images  [.jpg]
+========== leonidkulyk/ip102-yolov5
+DESC: ### Context  There's a story behind every dataset and here's your opportunity to share yours.  Original dataset: https://github.com/xpwu95/IP102 ### Content  Consists of 19,000 images with bounding boxes for object detection. What's inside is more than just rows and columns. Make it easy for others to get started by describing how you acquired the data and what time period it represents, too.   ### Acknowledgements  We wouldn't be here without the help of others. If you owe any attributions or thanks, include them here along with any citations of past research.   ### Inspiration  Your data will be in front of the world's largest data science community. What questions do you want to see answe
+   20 IP102_YOLOv5/images/train  [.jpg]
+========== cubeai/crop-weed-detection-for-yolov8
+DESC: 
+   1   [.yaml]
+   19 test/images  [.jpg]
+========== ravirajsinh45/crop-and-weed-detection-data-with-bounding-boxes
+DESC: # Content This dataset contains 1300 images of sesame crops and different types of weeds with each image labels. Each image is a 512 X 512 color image. Labels for images are in YOLO format.  For Pascal-voc format check this [notebook](https://www.kaggle.com/ravirajsinh45/convert-yolo-labels-to-pascalvoc-format)  # Data Preparation  STEPS:   1. First of we have to collect dataset for it.For that we have to capture photos of weeds and crops.we collected total 589 images   2. After collection of photos we have to clean the dataset.This step is very important because if any bed photo is remain in dataset        it causs worse effect in detection model.after cleaning we have 546 images.   3. Now 
+   10 agri_data/data  [.jpeg]
+   10 agri_data/data  [.txt]
+========== engineernuman/pakistani-cotton-weed-detection-dataset
+DESC: Pakistani Cotton Weed Detection & Adaptive Removal Dataset 🌾🤖⚙️ 📌 Project Overview This dataset serves as the core computer vision foundation for my Final Year Project (FYP) in Agricultural Engineering, titled "Smart Weed Detection & Adaptive Removal System."  While traditional methods rely heavily on uniform chemical spraying, this project bridges Artificial Intelligence, Precision Agriculture, and Agricultural Machinery Automation. The AI model detects and classifies weeds versus cotton crops, feeding real-time telemetry into a control dashboard designed to drive an adaptive mechanical weed removal mechanism (such as variable cutter RPM control).  📊 Dataset Highlights Total Images: 9,900+ 
+   2   [.txt]
+   1   [.yaml]
+   17 test/images  [.jpg]
+========== vinayakshanawad/weedcrop-image-dataset
+DESC: ### WeedCrop Image Dataset  ### Data Description It includes 2822 images. Weed are annotated in YOLO v5 PyTorch format.  The following pre-processing was applied to each image: * Auto-orientation of pixel data (with EXIF-orientation stripping)  The following augmentation was applied to create 3 versions of each source image: * Equal probability of one of the following 90-degree rotations: none, clockwise, counter-clockwise * Random shear of between -15° to +15° horizontally and -15° to +15° vertically * Random brigthness adjustment of between -25 and +25 percent  ### Classes Crop, Weed  ### Inspiration Identifying weeds and distinguish them from crops is very essential in Farming.  ### Ackno
+   1 WeedCrop.v1i.yolov5pytorch  [.yaml]
+   19 WeedCrop.v1i.yolov5pytorch/test/images  [.jpg]

@@ -44,19 +44,40 @@ def health():
     return {"status": "ok"}
 
 
-@app.post("/predict/disease")
-async def predict_disease(file: UploadFile = File(...)):
+async def read_probs(file: UploadFile):
     load()
     try:
         img = Image.open(io.BytesIO(await file.read())).convert("RGB")
     except Exception:
         raise HTTPException(400, "Invalid image")
     with torch.no_grad():
-        probs = torch.softmax(_model(tf(img).unsqueeze(0)), dim=1)[0]
-    top = torch.topk(probs, k=min(3, len(_classes)))
+        return torch.softmax(_model(tf(img).unsqueeze(0)), dim=1)[0].tolist()
+
+
+def crop_of(label: str) -> str:
+    """'Tomato___Late_blight' -> 'Tomato'; 'Sugarcane_Red_Rot' -> 'Sugarcane'."""
+    name = label.split("___")[0] if "___" in label else label.split("_")[0]
+    return name.replace("_", " ")
+
+
+@app.post("/predict/disease")
+async def predict_disease(file: UploadFile = File(...)):
+    probs = await read_probs(file)
+    top = sorted(range(len(probs)), key=lambda i: probs[i], reverse=True)[:3]
     return {
         "predictions": [
-            {"label": _classes[i], "confidence": round(p, 4)}
-            for p, i in zip(top.values.tolist(), top.indices.tolist())
+            {"label": _classes[i], "confidence": round(probs[i], 4)} for i in top
         ]
     }
+
+
+@app.post("/predict/crop")
+async def predict_crop(file: UploadFile = File(...)):
+    """Crop type = sum of the disease-class probabilities that belong to each crop."""
+    probs = await read_probs(file)
+    by_crop = {}
+    for label, p in zip(_classes, probs):
+        c = crop_of(label)
+        by_crop[c] = by_crop.get(c, 0.0) + p
+    top = sorted(by_crop.items(), key=lambda kv: kv[1], reverse=True)[:3]
+    return {"predictions": [{"label": c, "confidence": round(p, 4)} for c, p in top]}

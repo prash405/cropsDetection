@@ -4,7 +4,7 @@ import { Leaf, UploadCloud, ScanLine, AlertTriangle, RotateCcw } from "lucide-re
 
 const TABS = [
   { id: "disease", label: "Disease", ready: true },
-  { id: "crop", label: "Crop Type", ready: false },
+  { id: "crop", label: "Crop Type", ready: true },
   { id: "pest", label: "Pest / Weed", ready: false },
 ];
 
@@ -60,7 +60,9 @@ export default function App() {
             transition={{ duration: 0.2 }}
           >
             {tab === "disease" ? (
-              <Analyzer endpoint="/api/disease" />
+              <Analyzer key="disease" endpoint="/api/disease" />
+            ) : tab === "crop" ? (
+              <Analyzer key="crop" endpoint="/api/crop" />
             ) : (
               <div className="glass rounded-3xl p-10 text-center text-slate-400">
                 This module is coming soon.

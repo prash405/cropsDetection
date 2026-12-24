@@ -17,21 +17,26 @@ const upload = multer({
 
 app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
 
-app.post("/api/disease", upload.single("image"), async (req, res) => {
-  if (!req.file) return res.status(400).json({ error: "JPEG or PNG image required" });
-  try {
-    const form = new FormData();
-    form.append(
-      "file",
-      new Blob([req.file.buffer], { type: req.file.mimetype }),
-      req.file.originalname
-    );
-    const r = await fetch(`${MODEL_URL}/predict/disease`, { method: "POST", body: form });
-    const data = await r.json();
-    res.status(r.status).json(data);
-  } catch {
-    res.status(502).json({ error: "Model service unavailable" });
-  }
-});
+function forward(modelPath) {
+  return async (req, res) => {
+    if (!req.file) return res.status(400).json({ error: "JPEG or PNG image required" });
+    try {
+      const form = new FormData();
+      form.append(
+        "file",
+        new Blob([req.file.buffer], { type: req.file.mimetype }),
+        req.file.originalname
+      );
+      const r = await fetch(`${MODEL_URL}${modelPath}`, { method: "POST", body: form });
+      const data = await r.json();
+      res.status(r.status).json(data);
+    } catch {
+      res.status(502).json({ error: "Model service unavailable" });
+    }
+  };
+}
+
+app.post("/api/disease", upload.single("image"), forward("/predict/disease"));
+app.post("/api/crop", upload.single("image"), forward("/predict/crop"));
 
 app.listen(PORT, () => console.log(`Backend on :${PORT}`));

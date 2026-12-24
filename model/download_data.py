@@ -47,6 +47,8 @@ PLANTDOC_MAP = {
     "Tomato_leaf_mosaic_virus": "Tomato___Tomato_mosaic_virus",
     "Tomato_leaf_yellow_virus": "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
     "Tomato_mold_leaf": "Tomato___Leaf_Mold",
+    "Tomato_two_spotted_spider_mites_leaf": "Tomato___Spider_mites Two-spotted_spider_mite",
+    "grape_leaf_black_rot": "Grape___Black_rot",
     "grape_leaf": "Grape___healthy",
 }
 
