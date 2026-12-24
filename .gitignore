@@ -7,15 +7,14 @@ __pycache__/
 
 # datasets and trained weights (too large for GitHub)
 model/data/
-model/**/weights/
-*.pt
-*.pth
-*.onnx
+# model/**/weights/
+# *.pt
+# *.pth
+# *.onnx
 
 # lock files
 *lock.json
 backend/package-lock.json
 frontend/package-lock.json
 
-# keep test photos in Git, but never the big dataset zip
-test_images/*.zip
+# test_images/
