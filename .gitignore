@@ -17,4 +17,5 @@ model/**/weights/
 backend/package-lock.json
 frontend/package-lock.json
 
-test_images/
+# keep test photos in Git, but never the big dataset zip
+test_images/*.zip
