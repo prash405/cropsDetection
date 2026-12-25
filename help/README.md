@@ -10,9 +10,9 @@ The project is built in three stages:
 
 | Stage | Task | Status |
 |---|---|---|
-| 1 | Leaf disease detection (about 48 classes: PlantVillage, rice, wheat, sugarcane, PlantDoc) | Built. The first model (38 classes, PlantVillage only) reached val_acc 0.98. Retraining on the merged data is pending. |
+| 1 | Leaf disease detection (about 48 classes: PlantVillage, rice, wheat, sugarcane, PlantDoc) | Built and retrained on the merged data (48 classes). The first model (38 classes, PlantVillage only) reached val_acc 0.98. |
 | 2 | Crop type classification | Built. It needs no extra training: it adds up the disease-class probabilities for each crop. |
-| 3 | Pest and weed detection (YOLOv8) | Code built and tested with a stand-in model. Training on Colab is pending (section 11). |
+| 3 | Pest and weed detection (YOLOv8) | Built and trained on Colab. Pest: mAP50 0.78 on the test split. Weed: trained, mAP50 not recorded (section 11). |
 
 ## 2. Architecture
 
@@ -251,3 +251,27 @@ model\pest_detection\weights\weed.pt
 Until they exist, the Pest / Weed tab shows "model not trained yet". The class names are stored inside the `.pt` files.
 
 Endpoints: `POST /predict/pest` and `/predict/weed` on the model service, `/api/pest` and `/api/weed` on the backend. Each returns `detections` (label, confidence, box as fractions of the image width and height) and `count`.
+
+### 11.1 Results and limits
+
+- Pest model: mAP50 0.78, mAP50-95 0.46, precision 0.80, recall 0.73. Measured on the 546-image test split of AgroPest-12, on CPU, with the trained `pest.pt`.
+- On 24 hand-picked photos (`test_images/pest`, 2 per class) the top detection had the correct class in 17 of 24. Beetles, weevils, bees, wasps and earwigs are often confused with each other.
+- Weed model: 22 classes (for example bindweed, carpetweed, Cynodon dactylon). Its mAP50 was printed at the end of the Colab run and has not been written down. It has not been tested here on real weed photos.
+- Neither dataset is specific to India. AgroPest-12 holds general insects (ants, bees, earthworms and so on), not the usual pests of one crop. The weed set comes from Pakistani cotton fields.
+- Better-fitting datasets to consider later: `leonidkulyk/ip102-yolov5` (102 pest classes with boxes) and `rajni88/indianpotatoweed-dataset` (about 272 potato-field photos from Punjab, needs conversion to YOLO format).
+
+## 12. Test results of the disease and crop models
+
+- 38 sample photos in `test_images/samples` (one per class, from the PlantVillage validation part): the disease model got 37 of 38 right. The miss is `Strawberry___healthy`, predicted as `Apple___healthy`.
+- Crop Type on the same photos: 37 of 38 right (same miss).
+- Two real field photos of potato late blight (Wikimedia): both predicted as `Potato___Late_blight`, with low confidence (31 and 39 percent). The first 38-class model got both wrong.
+- Rice, wheat and sugarcane have not been tested in the app. Sugarcane has only 80 training photos per class and is the weakest.
+
+## 13. Sharing the trained models
+
+`model/disease/weights/model.pt` and `classes.json` were added to Git with `git add -f`, so a clone already has them. `pest.pt` and `weed.pt` (about 21 MB each) are ignored by `.gitignore` unless they are added the same way:
+```
+git add -f model/pest_detection/weights/pest.pt model/pest_detection/weights/weed.pt
+```
+Without them, a fresh clone shows "model not trained yet" in the Pest / Weed tab. Other ways to share them: GitHub Releases, Google Drive, or a pen drive.
+`model/disease/weights_backup_38classes/model.pt` is the old 38-class model. The app does not need it.

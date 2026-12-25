@@ -32,7 +32,9 @@ Check "Python"  "py --version"   3  "https://www.python.org/downloads (tick 'Add
 Write-Host "`n--- Project files ---"
 $files = @(
   "model\disease\weights\model.pt",
-  "model\disease\weights\classes.json"
+  "model\disease\weights\classes.json",
+  "model\pest_detection\weights\pest.pt",
+  "model\pest_detection\weights\weed.pt"
 )
 foreach ($f in $files) {
   if (Test-Path (Join-Path $root $f)) { Write-Host "[OK]      $f" -ForegroundColor Green }
