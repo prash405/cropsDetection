@@ -7,10 +7,10 @@ __pycache__/
 
 # datasets and trained weights (too large for GitHub)
 model/data/
-# model/**/weights/
-# *.pt
-# *.pth
-# *.onnx
+model/**/weights/
+*.pt
+*.pth
+*.onnx
 
 # lock files
 *lock.json
@@ -18,3 +18,4 @@ backend/package-lock.json
 frontend/package-lock.json
 
 # test_images/
+model/**/runs/

@@ -64,9 +64,7 @@ export default function App() {
             ) : tab === "crop" ? (
               <Analyzer key="crop" endpoint="/api/crop" />
             ) : (
-              <div className="glass rounded-3xl p-10 text-center text-slate-400">
-                This module is coming soon.
-              </div>
+              <PestWeed />
             )}
           </motion.section>
         </AnimatePresence>
@@ -75,7 +73,35 @@ export default function App() {
   );
 }
 
-function Analyzer({ endpoint }) {
+function PestWeed() {
+  const [kind, setKind] = useState("pest");
+  return (
+    <div>
+      <div className="mb-4 flex justify-center gap-2 text-sm">
+        {["pest", "weed"].map((k) => (
+          <button
+            key={k}
+            onClick={() => setKind(k)}
+            className={`rounded-full border px-4 py-1.5 capitalize transition ${
+              kind === k
+                ? "border-neon bg-neon/15 text-neon"
+                : "border-white/15 text-slate-400 hover:text-white"
+            }`}
+          >
+            {k}
+          </button>
+        ))}
+      </div>
+      <Analyzer
+        key={kind}
+        endpoint={`/api/${kind}`}
+        title={`Drop a field photo to detect ${kind}s`}
+      />
+    </div>
+  );
+}
+
+function Analyzer({ endpoint, title = "Drop a leaf image or click to upload" }) {
   const inputRef = useRef(null);
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -118,7 +144,7 @@ function Analyzer({ endpoint }) {
       const res = await fetch(endpoint, { method: "POST", body });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || data.error || "Analysis failed");
-      setResult(data.predictions);
+      setResult(data.predictions ?? data.detections ?? []);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -146,7 +172,7 @@ function Analyzer({ endpoint }) {
           }`}
         >
           <UploadCloud size={44} className="mb-3 text-neon" />
-          <p className="font-medium">Drop a leaf image or click to upload</p>
+          <p className="font-medium">{title}</p>
           <p className="mt-1 text-xs text-slate-500">JPEG or PNG, up to 5 MB</p>
           <input
             ref={inputRef}
@@ -158,8 +184,28 @@ function Analyzer({ endpoint }) {
         </div>
       ) : (
         <div>
-          <div className="relative mx-auto max-h-96 overflow-hidden rounded-2xl">
-            <img src={preview} alt="Leaf preview" className="mx-auto max-h-96 object-contain" />
+          <div className="relative mx-auto w-fit max-w-full overflow-hidden rounded-2xl">
+            <img src={preview} alt="Preview" className="block max-h-96 max-w-full object-contain" />
+            {result &&
+              result.map(
+                (d, i) =>
+                  d.box && (
+                    <div
+                      key={i}
+                      className="pointer-events-none absolute border-2 border-neon shadow-[0_0_10px_rgba(57,255,156,0.8)]"
+                      style={{
+                        left: `${d.box[0] * 100}%`,
+                        top: `${d.box[1] * 100}%`,
+                        width: `${(d.box[2] - d.box[0]) * 100}%`,
+                        height: `${(d.box[3] - d.box[1]) * 100}%`,
+                      }}
+                    >
+                      <span className="absolute -top-5 left-0 whitespace-nowrap rounded bg-neon px-1 text-[10px] font-semibold text-black">
+                        {d.label.replace(/_+/g, " ")} {(d.confidence * 100).toFixed(0)}%
+                      </span>
+                    </div>
+                  )
+              )}
             {loading && <div className="scan-line" />}
           </div>
           <div className="mt-5 flex justify-center gap-3">
@@ -190,8 +236,11 @@ function Analyzer({ endpoint }) {
 
       {result && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-6 space-y-3">
-          {result.map((p, i) => (
-            <div key={p.label}>
+          {result.length === 0 && (
+            <p className="text-center text-sm text-slate-400">Nothing detected in this image.</p>
+          )}
+          {result.slice(0, 8).map((p, i) => (
+            <div key={`${p.label}-${i}`}>
               <div className="mb-1 flex justify-between text-sm">
                 <span className={i === 0 ? "font-semibold text-neon" : "text-slate-300"}>
                   {p.label.replace(/_+/g, " ")}

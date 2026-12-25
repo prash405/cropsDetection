@@ -38,5 +38,7 @@ function forward(modelPath) {
 
 app.post("/api/disease", upload.single("image"), forward("/predict/disease"));
 app.post("/api/crop", upload.single("image"), forward("/predict/crop"));
+app.post("/api/pest", upload.single("image"), forward("/predict/pest"));
+app.post("/api/weed", upload.single("image"), forward("/predict/weed"));
 
 app.listen(PORT, () => console.log(`Backend on :${PORT}`));

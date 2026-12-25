@@ -11,8 +11,8 @@ The project is built in three stages:
 | Stage | Task | Status |
 |---|---|---|
 | 1 | Leaf disease detection (about 48 classes: PlantVillage, rice, wheat, sugarcane, PlantDoc) | Built. The first model (38 classes, PlantVillage only) reached val_acc 0.98. Retraining on the merged data is pending. |
-| 2 | Crop type classification | Not started |
-| 3 | Pest and weed detection (YOLO) | Not started |
+| 2 | Crop type classification | Built. It needs no extra training: it adds up the disease-class probabilities for each crop. |
+| 3 | Pest and weed detection (YOLOv8) | Code built and tested with a stand-in model. Training on Colab is pending (section 11). |
 
 ## 2. Architecture
 
@@ -206,7 +206,48 @@ Open http://localhost:5173, upload a JPEG or PNG leaf photo (up to 5 MB), and cl
 
 `.gitignore` excludes `model/data/`, `model/**/weights/`, `*.pt`, `*.pth`, `*.onnx`, `node_modules/`, `dist/`, `.env` and `.venv/`.
 
-## 10. Next stages
+## 10. Crop type (stage 2)
 
-- Stage 2: crop type classification. Datasets: Kaggle "Agriculture crop images", or group the PlantVillage class names by the part before `___`.
-- Stage 3: pest and weed detection with YOLO. Datasets: IP102, or Roboflow Universe (export in YOLO format).
+`POST /predict/crop` (backend: `/api/crop`). The disease model has class names like `Tomato___Late_blight`. The part before `___` is the crop. The service adds up the probabilities of all classes of each crop and returns the top 3 crops. No extra training or dataset is needed.
+Limit: it only knows the crops the disease model knows (PlantVillage crops, rice, wheat, sugarcane).
+
+## 11. Pest and weed detection (stage 3)
+
+Two separate YOLOv8 detectors. They draw boxes around pests or weeds in a field photo.
+
+| Task | Kaggle dataset | Size | Licence |
+|---|---|---|---|
+| pest | `rupankarmajumdar/crop-pests-dataset` (AgroPest-12, 12 classes, YOLO labels) | 563 MB | MIT |
+| weed | `engineernuman/pakistani-cotton-weed-detection-dataset` (about 9,900 images, 22 classes, YOLO labels) | 1.7 GB | CC BY 4.0 |
+
+The weed dataset covers weeds in Pakistani cotton fields. Weeds in other regions can differ.
+
+Train on Colab (T4 GPU). Run each cell in order:
+```python
+%cd /content
+!rm -rf cropsDetection
+!git clone https://github.com/prash405/cropsDetection.git
+%cd cropsDetection/model
+```
+```python
+!pip install -q ultralytics kagglehub
+!python pest_detection/train.py --task pest
+```
+```python
+!python pest_detection/train.py --task weed
+```
+```python
+from google.colab import files
+files.download("pest_detection/weights/pest.pt")
+files.download("pest_detection/weights/weed.pt")
+```
+Each run prints `mAP50` at the end. Options: `--epochs` (default 30), `--model yolov8n.pt` (faster) or `yolov8m.pt` (more accurate), `--batch`, `--imgsz`, and `--fraction 0.3` to test the whole pipeline on 30 percent of the images first.
+
+On your computer put the files here and restart the model service:
+```
+model\pest_detection\weights\pest.pt
+model\pest_detection\weights\weed.pt
+```
+Until they exist, the Pest / Weed tab shows "model not trained yet". The class names are stored inside the `.pt` files.
+
+Endpoints: `POST /predict/pest` and `/predict/weed` on the model service, `/api/pest` and `/api/weed` on the backend. Each returns `detections` (label, confidence, box as fractions of the image width and height) and `count`.

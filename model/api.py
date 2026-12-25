@@ -71,6 +71,52 @@ async def predict_disease(file: UploadFile = File(...)):
     }
 
 
+YOLO_WEIGHTS = Path(__file__).resolve().parent / "pest_detection" / "weights"
+_yolo = {}
+
+
+def load_yolo(task: str):
+    if task not in _yolo:
+        path = YOLO_WEIGHTS / f"{task}.pt"
+        if not path.exists():
+            raise HTTPException(
+                503, f"{task.capitalize()} model not trained yet. Run pest_detection/train.py --task {task}"
+            )
+        from ultralytics import YOLO
+
+        _yolo[task] = YOLO(str(path))
+    return _yolo[task]
+
+
+async def detect(task: str, file: UploadFile):
+    model = load_yolo(task)
+    try:
+        img = Image.open(io.BytesIO(await file.read())).convert("RGB")
+    except Exception:
+        raise HTTPException(400, "Invalid image")
+    res = model.predict(img, conf=0.25, imgsz=640, verbose=False)[0]
+    dets = []
+    for b in res.boxes:
+        x1, y1, x2, y2 = b.xyxyn[0].tolist()
+        dets.append({
+            "label": str(model.names[int(b.cls)]),
+            "confidence": round(float(b.conf), 4),
+            "box": [round(x1, 4), round(y1, 4), round(x2, 4), round(y2, 4)],
+        })
+    dets.sort(key=lambda d: d["confidence"], reverse=True)
+    return {"detections": dets[:50], "count": len(dets)}
+
+
+@app.post("/predict/pest")
+async def predict_pest(file: UploadFile = File(...)):
+    return await detect("pest", file)
+
+
+@app.post("/predict/weed")
+async def predict_weed(file: UploadFile = File(...)):
+    return await detect("weed", file)
+
+
 @app.post("/predict/crop")
 async def predict_crop(file: UploadFile = File(...)):
     """Crop type = sum of the disease-class probabilities that belong to each crop."""

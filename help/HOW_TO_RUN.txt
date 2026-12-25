@@ -1,4 +1,4 @@
-HOW TO RUN THE PROJECT (Windows, PowerShell)
+﻿HOW TO RUN THE PROJECT (Windows, PowerShell)
 =============================================
 
 You need three programs running at the same time, each in its own terminal.
@@ -37,8 +37,10 @@ BEFORE THE FIRST RUN (one time only)
 ------------------------------------
 
 Check that the trained model files exist:
-  g:\cropDetection\model\disease\weights\model.pt
-  g:\cropDetection\model\disease\weights\classes.json
+  g:\cropDetection\model\disease\weights\model.pt        (Disease and Crop Type tabs)
+  g:\cropDetection\model\disease\weights\classes.json    (Disease and Crop Type tabs)
+  g:\cropDetection\model\pest_detection\weights\pest.pt  (Pest tab)
+  g:\cropDetection\model\pest_detection\weights\weed.pt  (Weed tab)
 If they are missing, train on Google Colab first (see README.md, section 6).
 
 Install packages:
@@ -118,3 +120,4 @@ The folder g:\cropDetection\test_images\samples contains 38 validation
 photos. Each file name is the correct answer, for example
 Apple___Apple_scab.jpg. Upload one and compare the result with its name.
 (This folder is not stored in Git.)
+
