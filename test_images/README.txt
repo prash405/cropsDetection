@@ -9,3 +9,8 @@ samples/   38 photos, one per disease class, taken from the Kaggle dataset
            Field photos of potato late blight from Wikimedia Commons
            ("File:Late blight on potato leaf 2.jpg" and "File:Potato Late Blight.JPG").
            Check the licence and author on the Commons page before reusing them.
+
+pest/      24 photos (2 per class) from the test part of the Kaggle dataset
+           rupankarmajumdar/crop-pests-dataset (AgroPest-12, MIT licence).
+           The file name starts with the correct class, e.g. Ants_1.jpg.
+           Use them in the Pest tab. Each photo contains only that one class.
