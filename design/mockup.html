@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="mr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AgroScan AI – Design Mockup</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Inter:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet" />
+<style type="text/tailwindcss">
+  @theme {
+    --color-neon: #39ff9c;
+    --color-cyan-glow: #22d3ee;
+    --font-display: "Orbitron", sans-serif;
+  }
+  body { background:#05080f; color:#e5f2ff; font-family:"Inter","Noto Sans Devanagari",sans-serif; }
+  .glass { background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1); backdrop-filter:blur(18px); box-shadow:0 0 40px rgba(34,211,238,.08); }
+  .grid-bg { background-image:linear-gradient(rgba(57,255,156,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(57,255,156,.06) 1px,transparent 1px); background-size:48px 48px; mask-image:radial-gradient(ellipse at center,black 30%,transparent 75%); }
+  .glow { box-shadow:0 0 24px rgba(57,255,156,.5); }
+  @keyframes scan { from{top:0} to{top:100%} }
+  .scan { position:absolute; left:0; right:0; height:3px; background:linear-gradient(90deg,transparent,#39ff9c,transparent); box-shadow:0 0 20px 4px rgba(57,255,156,.7); animation:scan 1.6s linear infinite alternate; }
+  .label { font-size:11px; letter-spacing:.2em; color:#64748b; text-transform:uppercase; }
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="sticky top-0 z-20 border-b border-white/10 bg-[#05080f]/80 backdrop-blur">
+  <div class="mx-auto flex max-w-6xl items-center justify-between px-5 py-3">
+    <div class="font-display text-lg font-bold tracking-widest">🌿 AGRO<span class="text-neon">SCAN</span></div>
+    <div class="flex items-center gap-3 text-sm">
+      <a class="hidden text-slate-300 hover:text-white sm:block">History</a>
+      <a class="hidden text-slate-300 hover:text-white sm:block">About</a>
+      <div class="glass flex rounded-full p-0.5 text-xs"><span class="rounded-full bg-neon px-3 py-1 font-semibold text-black">मराठी</span><span class="px-3 py-1 text-slate-400">EN</span></div>
+      <div class="glass rounded-full px-3 py-1">🌙</div>
+    </div>
+  </div>
+</nav>
+
+<!-- 1. HOME -->
+<section class="relative overflow-hidden">
+  <div class="grid-bg absolute inset-0"></div>
+  <div class="absolute -top-40 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-neon/20 blur-[120px]"></div>
+  <div class="absolute bottom-0 right-0 h-96 w-96 rounded-full bg-cyan-glow/10 blur-[140px]"></div>
+  <div class="relative mx-auto max-w-4xl px-5 py-24 text-center">
+    <div class="glass mx-auto mb-6 w-fit rounded-full px-4 py-1.5 text-xs text-neon">● AI-powered crop diagnostics</div>
+    <h1 class="text-4xl font-bold leading-tight sm:text-6xl">तुमच्या पिकाचा <span class="bg-gradient-to-r from-neon to-cyan-glow bg-clip-text text-transparent">डॉक्टर</span><br/>तुमच्या खिशात</h1>
+    <p class="mx-auto mt-5 max-w-xl text-slate-400">पानाचा फोटो काढा. ५ सेकंदात रोग ओळखा आणि उपाय मिळवा.</p>
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+      <button class="glow rounded-full bg-neon px-7 py-3 font-semibold text-black">📷 Scan करा</button>
+      <button class="glass rounded-full px-7 py-3 text-sm hover:bg-white/10">Sample try करा</button>
+    </div>
+    <div class="mt-14 grid grid-cols-3 gap-4">
+      <div class="glass rounded-2xl p-5"><div class="font-display text-3xl text-neon">48</div><div class="label mt-1">रोग / Classes</div></div>
+      <div class="glass rounded-2xl p-5"><div class="font-display text-3xl text-neon">14+</div><div class="label mt-1">पिके</div></div>
+      <div class="glass rounded-2xl p-5"><div class="font-display text-3xl text-neon">98%</div><div class="label mt-1">Accuracy</div></div>
+    </div>
+    <div class="mt-12 grid gap-4 text-left sm:grid-cols-3">
+      <div class="glass rounded-2xl p-5"><div class="text-2xl">📸</div><div class="mt-2 font-semibold">१. फोटो काढा</div><p class="mt-1 text-sm text-slate-400">एक पान, चांगला उजेड.</p></div>
+      <div class="glass rounded-2xl p-5"><div class="text-2xl">🧠</div><div class="mt-2 font-semibold">२. AI विश्लेषण</div><p class="mt-1 text-sm text-slate-400">ResNet18 मॉडेल रोग शोधतं.</p></div>
+      <div class="glass rounded-2xl p-5"><div class="text-2xl">💊</div><div class="mt-2 font-semibold">३. उपाय मिळवा</div><p class="mt-1 text-sm text-slate-400">सेंद्रिय आणि रासायनिक पर्याय.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. SCAN -->
+<section class="mx-auto max-w-3xl px-5 py-16">
+  <div class="label mb-3 text-center">Screen 2 · Scan</div>
+  <div class="glass mx-auto mb-6 flex w-fit gap-1 rounded-full p-1 text-sm">
+    <span class="rounded-full bg-neon px-5 py-2 font-medium text-black">रोग</span>
+    <span class="px-5 py-2 text-slate-300">कीड</span>
+    <span class="px-5 py-2 text-slate-300">तण <span class="ml-1 rounded bg-white/10 px-1.5 text-[10px]">लवकरच</span></span>
+  </div>
+  <div class="glass rounded-3xl p-6">
+    <div class="relative mx-auto aspect-[4/3] max-w-md overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-900 via-green-700 to-lime-600">
+      <div class="absolute inset-0 flex items-center justify-center text-7xl opacity-60">🍃</div>
+      <div class="scan"></div>
+    </div>
+    <ol class="mx-auto mt-6 flex max-w-md items-center justify-between text-xs">
+      <li class="text-neon">● फोटो तपासत आहे</li><li class="text-neon">● रोग शोधत आहे</li><li class="text-slate-500">○ उपाय तयार करत आहे</li>
+    </ol>
+    <div class="mx-auto mt-5 grid max-w-md grid-cols-2 gap-3">
+      <button class="glass rounded-2xl py-4 text-sm">📷 कॅमेरा</button>
+      <button class="glass rounded-2xl py-4 text-sm">🖼 गॅलरी</button>
+    </div>
+    <p class="mt-4 text-center text-xs text-slate-500">टीप: एकच पान, स्पष्ट फोटो, सावली टाळा</p>
+  </div>
+</section>
+
+<!-- 3. RESULT -->
+<section class="mx-auto max-w-5xl px-5 pb-24">
+  <div class="label mb-3 text-center">Screen 3 · Result</div>
+  <div class="grid gap-6 md:grid-cols-2">
+    <div class="glass rounded-3xl p-5">
+      <div class="relative aspect-[4/3] overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-900 via-green-700 to-yellow-700">
+        <div class="absolute inset-0 flex items-center justify-center text-7xl opacity-60">🍅</div>
+        <div class="absolute left-[30%] top-[35%] h-24 w-28 rounded-full bg-red-500/40 blur-xl"></div>
+      </div>
+      <div class="mt-4 flex gap-2 text-xs"><span class="rounded-full bg-neon px-3 py-1 font-semibold text-black">Original</span><span class="glass rounded-full px-3 py-1">Grad-CAM</span></div>
+    </div>
+
+    <div class="glass rounded-3xl p-6">
+      <span class="inline-flex items-center gap-2 rounded-full border border-red-400/30 bg-red-400/10 px-3 py-1 text-xs text-red-300">⚠ रोग आढळला</span>
+      <div class="mt-3 text-sm text-slate-400">टोमॅटो</div>
+      <h2 class="text-2xl font-bold">लेट ब्लाइट (करपा)</h2>
+      <div class="mt-5 flex items-center gap-5">
+        <div class="relative h-24 w-24">
+          <svg viewBox="0 0 36 36" class="h-24 w-24 -rotate-90"><circle cx="18" cy="18" r="15.9" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="3"/><circle cx="18" cy="18" r="15.9" fill="none" stroke="#39ff9c" stroke-width="3" stroke-linecap="round" stroke-dasharray="94 100"/></svg>
+          <div class="absolute inset-0 flex items-center justify-center font-display text-xl text-neon">94%</div>
+        </div>
+        <div class="flex-1">
+          <div class="label mb-1">Severity</div>
+          <div class="flex gap-1"><i class="h-2 flex-1 rounded bg-red-400"></i><i class="h-2 flex-1 rounded bg-red-400"></i><i class="h-2 flex-1 rounded bg-red-400"></i><i class="h-2 flex-1 rounded bg-white/10"></i></div>
+          <div class="mt-1 text-xs text-red-300">उच्च</div>
+        </div>
+      </div>
+      <div class="mt-6 space-y-3 text-sm">
+        <div><div class="mb-1 flex justify-between"><span class="font-semibold text-neon">Late blight</span><span class="text-slate-400">94.0%</span></div><div class="h-2 rounded-full bg-white/10"><div class="h-full w-[94%] rounded-full bg-neon"></div></div></div>
+        <div><div class="mb-1 flex justify-between text-slate-300"><span>Early blight</span><span class="text-slate-400">4.1%</span></div><div class="h-2 rounded-full bg-white/10"><div class="h-full w-[4%] rounded-full bg-cyan-glow/60"></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="glass mt-6 rounded-3xl p-6">
+    <div class="mb-4 flex flex-wrap gap-1 rounded-full bg-white/5 p-1 text-sm">
+      <span class="rounded-full bg-neon px-4 py-1.5 font-medium text-black">लक्षणे</span>
+      <span class="px-4 py-1.5 text-slate-300">सेंद्रिय उपाय</span>
+      <span class="px-4 py-1.5 text-slate-300">रासायनिक</span>
+      <span class="px-4 py-1.5 text-slate-300">प्रतिबंध</span>
+    </div>
+    <ul class="space-y-2 text-sm text-slate-300">
+      <li>• पानांवर गडद तपकिरी डाग</li>
+      <li>• पानाच्या खालच्या बाजूला पांढरी बुरशी</li>
+      <li>• दमट हवामानात वेगाने पसरतो</li>
+    </ul>
+    <div class="mt-6 flex flex-wrap gap-3">
+      <button class="glow rounded-full bg-neon px-5 py-2.5 text-sm font-semibold text-black">📄 PDF</button>
+      <button class="glass rounded-full px-5 py-2.5 text-sm">WhatsApp share</button>
+      <button class="glass rounded-full px-5 py-2.5 text-sm">↺ पुन्हा scan</button>
+    </div>
+    <p class="mt-5 rounded-xl border border-yellow-400/20 bg-yellow-400/5 px-4 py-3 text-xs text-yellow-200">ⓘ रासायनिक औषध वापरण्यापूर्वी स्थानिक कृषी अधिकाऱ्याचा सल्ला घ्या.</p>
+  </div>
+</section>
+
+</body>
+</html>

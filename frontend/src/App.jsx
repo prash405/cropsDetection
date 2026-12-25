@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Leaf, UploadCloud, ScanLine, AlertTriangle, RotateCcw } from "lucide-react";
+import EngineSelect from "./engines/EngineSelect";
+import { useEngines } from "./engines/useEngines";
 
 const TABS = [
   { id: "disease", label: "Disease", ready: true },
@@ -109,6 +111,9 @@ function Analyzer({ endpoint, title = "Drop a leaf image or click to upload" }) 
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [drag, setDrag] = useState(false);
+  const [engine, setEngine] = useState("local");
+  const engines = useEngines();
+  const task = endpoint.split("/").pop(); // "/api/disease" -> "disease"
 
   function pick(f) {
     if (!f) return;
@@ -141,7 +146,7 @@ function Analyzer({ endpoint, title = "Drop a leaf image or click to upload" }) 
     try {
       const body = new FormData();
       body.append("image", file);
-      const res = await fetch(endpoint, { method: "POST", body });
+      const res = await fetch(`${endpoint}?engine=${engine}`, { method: "POST", body });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || data.error || "Analysis failed");
       setResult(data.predictions ?? data.detections ?? []);
@@ -154,6 +159,13 @@ function Analyzer({ endpoint, title = "Drop a leaf image or click to upload" }) 
 
   return (
     <div className="glass rounded-3xl p-6">
+      <EngineSelect
+        engines={engines}
+        task={task}
+        value={engine}
+        onChange={setEngine}
+        disabled={loading}
+      />
       {!preview ? (
         <div
           onClick={() => inputRef.current.click()}
