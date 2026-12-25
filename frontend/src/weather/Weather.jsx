@@ -113,7 +113,7 @@ export default function Weather() {
           <button
             onClick={locate}
             disabled={status === "locating"}
-            className="flex items-center gap-2 rounded-full bg-neon px-4 py-2 text-sm font-semibold text-black shadow-[0_0_20px_rgba(57,255,156,0.4)] transition hover:brightness-110 disabled:opacity-50"
+            className="flex items-center gap-2 rounded-full bg-neon px-4 py-2 text-sm font-semibold glow-btn text-black transition hover:brightness-110 disabled:opacity-50"
           >
             <Navigation size={16} />
             {t("useMyLocation")}
@@ -125,7 +125,7 @@ export default function Weather() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("searchPlaceholder")}
-            className="min-w-0 flex-1 rounded-full border border-white/15 bg-[#0b1220] px-4 py-2 text-sm outline-none focus:border-neon"
+            className="min-w-0 flex-1 rounded-full border border-white/15 bg-[var(--surface)] px-4 py-2 text-sm outline-none focus:border-neon"
           />
           <button
             type="submit"

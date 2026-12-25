@@ -30,6 +30,7 @@ export const STRINGS = {
     notForTask: "(not for this task)",
     online: "online",
     language: "Language",
+    theme: "Theme",
 
     useMyLocation: "Use my location",
     searchPlaceholder: "Search village, city or area",
@@ -104,6 +105,7 @@ export const STRINGS = {
     notForTask: "(या कामासाठी नाही)",
     online: "ऑनलाइन",
     language: "भाषा",
+    theme: "थीम",
 
     useMyLocation: "माझे स्थान वापरा",
     searchPlaceholder: "गाव, शहर किंवा परिसर शोधा",
@@ -178,6 +180,7 @@ export const STRINGS = {
     notForTask: "(इस काम के लिए नहीं)",
     online: "ऑनलाइन",
     language: "भाषा",
+    theme: "थीम",
 
     useMyLocation: "मेरा स्थान उपयोग करें",
     searchPlaceholder: "गाँव, शहर या इलाका खोजें",

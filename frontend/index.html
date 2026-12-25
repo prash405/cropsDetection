@@ -4,6 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AgroScan AI</title>
+    <script>
+      // Apply the saved colour theme before the page is drawn, to avoid a colour flash.
+      try {
+        var t = localStorage.getItem("agroscan.theme");
+        if (t && /^[a-z]+$/.test(t)) document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

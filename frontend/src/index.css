@@ -6,6 +6,56 @@
   --font-display: "Orbitron", "Segoe UI", sans-serif;
 }
 
+/* Page colours. The themes below override these and the two colours above. */
+:root {
+  --bg: #05080f;
+  --surface: #0b1220;
+  --fg: #e5f2ff;
+}
+
+[data-theme="neon"] {
+  --color-neon: #39ff9c;
+  --color-cyan-glow: #22d3ee;
+  --bg: #05080f;
+  --surface: #0b1220;
+}
+[data-theme="ocean"] {
+  --color-neon: #38bdf8;
+  --color-cyan-glow: #818cf8;
+  --bg: #040b14;
+  --surface: #08141f;
+}
+[data-theme="violet"] {
+  --color-neon: #a78bfa;
+  --color-cyan-glow: #f472b6;
+  --bg: #080612;
+  --surface: #110c1f;
+}
+[data-theme="sunset"] {
+  --color-neon: #fb923c;
+  --color-cyan-glow: #f43f5e;
+  --bg: #100804;
+  --surface: #1a0f09;
+}
+[data-theme="rose"] {
+  --color-neon: #fb7185;
+  --color-cyan-glow: #fbbf24;
+  --bg: #12060a;
+  --surface: #1c0b11;
+}
+[data-theme="gold"] {
+  --color-neon: #facc15;
+  --color-cyan-glow: #86efac;
+  --bg: #0e0c04;
+  --surface: #17140a;
+}
+[data-theme="teal"] {
+  --color-neon: #2dd4bf;
+  --color-cyan-glow: #a3e635;
+  --bg: #03100e;
+  --surface: #071a17;
+}
+
 html,
 body,
 #root {
@@ -13,15 +63,16 @@ body,
 }
 
 body {
-  background: #05080f;
-  color: #e5f2ff;
+  background: var(--bg);
+  color: var(--fg);
   font-family: "Inter", "Segoe UI", "Nirmala UI", "Noto Sans Devanagari", system-ui, sans-serif;
+  transition: background-color 0.3s ease;
 }
 
 .grid-bg {
   background-image:
-    linear-gradient(rgba(57, 255, 156, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(57, 255, 156, 0.06) 1px, transparent 1px);
+    linear-gradient(color-mix(in srgb, var(--color-neon) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--color-neon) 7%, transparent) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
 }
@@ -30,7 +81,17 @@ body {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.1);
   backdrop-filter: blur(18px);
-  box-shadow: 0 0 40px rgba(34, 211, 238, 0.08), inset 0 0 30px rgba(255, 255, 255, 0.02);
+  box-shadow:
+    0 0 40px color-mix(in srgb, var(--color-cyan-glow) 10%, transparent),
+    inset 0 0 30px rgba(255, 255, 255, 0.02);
+}
+
+/* Glow in the accent colour (replaces fixed green shadows). */
+.glow-sm {
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-neon) 80%, transparent);
+}
+.glow-btn {
+  box-shadow: 0 0 22px color-mix(in srgb, var(--color-neon) 45%, transparent);
 }
 
 @keyframes scan {
@@ -42,7 +103,7 @@ body {
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, transparent, #39ff9c, transparent);
-  box-shadow: 0 0 20px 4px rgba(57, 255, 156, 0.7);
+  background: linear-gradient(90deg, transparent, var(--color-neon), transparent);
+  box-shadow: 0 0 20px 4px color-mix(in srgb, var(--color-neon) 70%, transparent);
   animation: scan 1.6s linear infinite alternate;
 }

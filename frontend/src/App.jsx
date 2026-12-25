@@ -5,6 +5,7 @@ import EngineSelect from "./engines/EngineSelect";
 import { useEngines } from "./engines/useEngines";
 import { I18nProvider, useI18n } from "./i18n/I18n";
 import { LANGS } from "./i18n/translations";
+import ThemeSwitch from "./theme/ThemeSwitch";
 import { LocationProvider } from "./weather/LocationContext";
 import Weather from "./weather/Weather";
 import WeatherHint from "./weather/WeatherHint";
@@ -56,7 +57,8 @@ function Shell() {
       <div className="pointer-events-none absolute bottom-0 right-0 h-96 w-96 rounded-full bg-cyan-glow/10 blur-[140px]" />
 
       <main className="relative mx-auto max-w-3xl px-5 py-12">
-        <div className="mb-6 flex justify-end">
+        <div className="mb-6 flex flex-wrap items-center justify-end gap-3">
+          <ThemeSwitch />
           <LanguageSwitch />
         </div>
         <header className="mb-10 text-center">
@@ -245,7 +247,7 @@ function Analyzer({ endpoint, title }) {
                   d.box && (
                     <div
                       key={i}
-                      className="pointer-events-none absolute border-2 border-neon shadow-[0_0_10px_rgba(57,255,156,0.8)]"
+                      className="pointer-events-none absolute glow-sm border-2 border-neon"
                       style={{
                         left: `${d.box[0] * 100}%`,
                         top: `${d.box[1] * 100}%`,
@@ -265,7 +267,7 @@ function Analyzer({ endpoint, title }) {
             <button
               onClick={analyze}
               disabled={loading}
-              className="flex items-center gap-2 rounded-full bg-neon px-6 py-2.5 font-semibold text-black shadow-[0_0_24px_rgba(57,255,156,0.5)] transition hover:brightness-110 disabled:opacity-50"
+              className="flex items-center gap-2 rounded-full bg-neon px-6 py-2.5 font-semibold glow-btn text-black transition hover:brightness-110 disabled:opacity-50"
             >
               <ScanLine size={18} />
               {loading ? t("analyzing") : t("analyze")}

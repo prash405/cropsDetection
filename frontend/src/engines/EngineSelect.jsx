@@ -16,7 +16,7 @@ export default function EngineSelect({ engines, task, value, onChange, disabled 
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className="rounded-full border border-white/15 bg-[#0b1220] px-3 py-1.5 text-slate-200 outline-none focus:border-neon"
+        className="rounded-full border border-white/15 bg-[var(--surface)] px-3 py-1.5 text-slate-200 outline-none focus:border-neon"
       >
         {engines.map((e) => {
           const supported = e.tasks.includes(task);

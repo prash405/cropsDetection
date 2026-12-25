@@ -280,6 +280,8 @@ The "Model" dropdown above the upload box switches between `AgroScan` (our own m
 
 **Languages.** The language switch (EN, मराठी, हिंदी) in the top right changes all UI text and the names of crops, diseases and pests in the results. The choice is saved in the browser. The text is in `frontend/src/i18n/translations.js`. To add or fix a word, edit that file. Names that are not listed there (for example most weed names) stay in English. The Marathi and Hindi wording was written by an AI assistant and has not been reviewed by a farmer or an agronomist, so have a native speaker check it.
 
+**Colour themes.** The row of colour dots at the top right switches the whole look: Neon Green, Ocean Blue, Royal Purple, Sunset Orange, Rose Pink, Golden Field and Deep Teal. The choice is saved in the browser. To add a theme, add an entry in `frontend/src/theme/themes.js` and a matching `[data-theme="id"]` block in `frontend/src/index.css`. Every theme is dark. There is no light theme yet.
+
 **Weather tab.** It shows the current weather, a 7-day forecast and a few farm tips for a chosen place.
 - "Use my location" asks the browser for permission. If it is refused, search for a village or city by name.
 - The place name comes from BigDataCloud (reverse lookup) and Open-Meteo (search). Weather comes from Open-Meteo. None of them needs an API key. The browser calls them directly, so an internet connection is required. The chosen location is stored only in the browser (`localStorage`).
