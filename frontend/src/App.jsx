@@ -3,14 +3,50 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Leaf, UploadCloud, ScanLine, AlertTriangle, RotateCcw } from "lucide-react";
 import EngineSelect from "./engines/EngineSelect";
 import { useEngines } from "./engines/useEngines";
+import { I18nProvider, useI18n } from "./i18n/I18n";
+import { LANGS } from "./i18n/translations";
+import { LocationProvider } from "./weather/LocationContext";
+import Weather from "./weather/Weather";
+import WeatherHint from "./weather/WeatherHint";
 
 const TABS = [
-  { id: "disease", label: "Disease", ready: true },
-  { id: "crop", label: "Crop Type", ready: true },
-  { id: "pest", label: "Pest / Weed", ready: false },
+  { id: "disease", key: "tabDisease" },
+  { id: "crop", key: "tabCrop" },
+  { id: "pest", key: "tabPest" },
+  { id: "weather", key: "tabWeather" },
 ];
 
 export default function App() {
+  return (
+    <I18nProvider>
+      <LocationProvider>
+        <Shell />
+      </LocationProvider>
+    </I18nProvider>
+  );
+}
+
+function LanguageSwitch() {
+  const { lang, setLang, t } = useI18n();
+  return (
+    <div className="glass flex w-fit gap-1 rounded-full p-1 text-xs" role="group" aria-label={t("language")}>
+      {LANGS.map((l) => (
+        <button
+          key={l.id}
+          onClick={() => setLang(l.id)}
+          className={`rounded-full px-3 py-1 transition ${
+            lang === l.id ? "bg-neon font-semibold text-black" : "text-slate-300 hover:text-white"
+          }`}
+        >
+          {l.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Shell() {
+  const { t } = useI18n();
   const [tab, setTab] = useState("disease");
 
   return (
@@ -20,6 +56,9 @@ export default function App() {
       <div className="pointer-events-none absolute bottom-0 right-0 h-96 w-96 rounded-full bg-cyan-glow/10 blur-[140px]" />
 
       <main className="relative mx-auto max-w-3xl px-5 py-12">
+        <div className="mb-6 flex justify-end">
+          <LanguageSwitch />
+        </div>
         <header className="mb-10 text-center">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl glass">
             <Leaf className="text-neon" />
@@ -27,28 +66,26 @@ export default function App() {
           <h1 className="font-display text-4xl font-bold tracking-widest">
             AGRO<span className="text-neon">SCAN</span> AI
           </h1>
-          <p className="mt-2 text-sm text-slate-400">
-            Neural crop diagnostics. Upload a photo, get an instant analysis.
-          </p>
+          <p className="mt-2 text-sm text-slate-400">{t("subtitle")}</p>
         </header>
 
-        <nav className="glass mx-auto mb-8 flex w-fit gap-1 rounded-full p-1">
-          {TABS.map((t) => (
+        <nav className="glass mx-auto mb-8 flex w-fit max-w-full flex-wrap justify-center gap-1 rounded-full p-1">
+          {TABS.map((tb) => (
             <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
+              key={tb.id}
+              onClick={() => setTab(tb.id)}
               className={`relative rounded-full px-5 py-2 text-sm transition ${
-                tab === t.id ? "text-black" : "text-slate-300 hover:text-white"
+                tab === tb.id ? "text-black" : "text-slate-300 hover:text-white"
               }`}
             >
-              {tab === t.id && (
+              {tab === tb.id && (
                 <motion.span
                   layoutId="pill"
                   className="absolute inset-0 rounded-full bg-neon"
                   transition={{ type: "spring", stiffness: 400, damping: 32 }}
                 />
               )}
-              <span className="relative">{t.label}</span>
+              <span className="relative">{t(tb.key)}</span>
             </button>
           ))}
         </nav>
@@ -65,6 +102,8 @@ export default function App() {
               <Analyzer key="disease" endpoint="/api/disease" />
             ) : tab === "crop" ? (
               <Analyzer key="crop" endpoint="/api/crop" />
+            ) : tab === "weather" ? (
+              <Weather />
             ) : (
               <PestWeed />
             )}
@@ -76,6 +115,7 @@ export default function App() {
 }
 
 function PestWeed() {
+  const { t } = useI18n();
   const [kind, setKind] = useState("pest");
   return (
     <div>
@@ -84,26 +124,27 @@ function PestWeed() {
           <button
             key={k}
             onClick={() => setKind(k)}
-            className={`rounded-full border px-4 py-1.5 capitalize transition ${
+            className={`rounded-full border px-4 py-1.5 transition ${
               kind === k
                 ? "border-neon bg-neon/15 text-neon"
                 : "border-white/15 text-slate-400 hover:text-white"
             }`}
           >
-            {k}
+            {t(k)}
           </button>
         ))}
       </div>
       <Analyzer
         key={kind}
         endpoint={`/api/${kind}`}
-        title={`Drop a field photo to detect ${kind}s`}
+        title={t(kind === "pest" ? "uploadPest" : "uploadWeed")}
       />
     </div>
   );
 }
 
-function Analyzer({ endpoint, title = "Drop a leaf image or click to upload" }) {
+function Analyzer({ endpoint, title }) {
+  const { t, tl } = useI18n();
   const inputRef = useRef(null);
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -118,11 +159,11 @@ function Analyzer({ endpoint, title = "Drop a leaf image or click to upload" }) 
   function pick(f) {
     if (!f) return;
     if (!["image/jpeg", "image/png"].includes(f.type)) {
-      setError("Please choose a JPEG or PNG image.");
+      setError(t("errType"));
       return;
     }
     if (f.size > 5 * 1024 * 1024) {
-      setError("Image must be under 5 MB.");
+      setError(t("errSize"));
       return;
     }
     if (preview) URL.revokeObjectURL(preview);
@@ -184,8 +225,8 @@ function Analyzer({ endpoint, title = "Drop a leaf image or click to upload" }) 
           }`}
         >
           <UploadCloud size={44} className="mb-3 text-neon" />
-          <p className="font-medium">{title}</p>
-          <p className="mt-1 text-xs text-slate-500">JPEG or PNG, up to 5 MB</p>
+          <p className="px-2 text-center font-medium">{title ?? t("uploadLeaf")}</p>
+          <p className="mt-1 text-xs text-slate-500">{t("fileHint")}</p>
           <input
             ref={inputRef}
             type="file"
@@ -213,7 +254,7 @@ function Analyzer({ endpoint, title = "Drop a leaf image or click to upload" }) 
                       }}
                     >
                       <span className="absolute -top-5 left-0 whitespace-nowrap rounded bg-neon px-1 text-[10px] font-semibold text-black">
-                        {d.label.replace(/_+/g, " ")} {(d.confidence * 100).toFixed(0)}%
+                        {tl(d.label)} {(d.confidence * 100).toFixed(0)}%
                       </span>
                     </div>
                   )
@@ -227,14 +268,14 @@ function Analyzer({ endpoint, title = "Drop a leaf image or click to upload" }) 
               className="flex items-center gap-2 rounded-full bg-neon px-6 py-2.5 font-semibold text-black shadow-[0_0_24px_rgba(57,255,156,0.5)] transition hover:brightness-110 disabled:opacity-50"
             >
               <ScanLine size={18} />
-              {loading ? "Analyzing..." : "Analyze"}
+              {loading ? t("analyzing") : t("analyze")}
             </button>
             <button
               onClick={reset}
               disabled={loading}
               className="glass flex items-center gap-2 rounded-full px-5 py-2.5 text-sm hover:bg-white/10"
             >
-              <RotateCcw size={16} /> Reset
+              <RotateCcw size={16} /> {t("reset")}
             </button>
           </div>
         </div>
@@ -249,13 +290,13 @@ function Analyzer({ endpoint, title = "Drop a leaf image or click to upload" }) 
       {result && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-6 space-y-3">
           {result.length === 0 && (
-            <p className="text-center text-sm text-slate-400">Nothing detected in this image.</p>
+            <p className="text-center text-sm text-slate-400">{t("nothing")}</p>
           )}
           {result.slice(0, 8).map((p, i) => (
             <div key={`${p.label}-${i}`}>
               <div className="mb-1 flex justify-between text-sm">
                 <span className={i === 0 ? "font-semibold text-neon" : "text-slate-300"}>
-                  {p.label.replace(/_+/g, " ")}
+                  {tl(p.label)}
                 </span>
                 <span className="text-slate-400">{(p.confidence * 100).toFixed(1)}%</span>
               </div>
@@ -271,6 +312,8 @@ function Analyzer({ endpoint, title = "Drop a leaf image or click to upload" }) 
           ))}
         </motion.div>
       )}
+
+      {result && task === "disease" && result.length > 0 && !/healthy/i.test(result[0].label) && <WeatherHint />}
     </div>
   );
 }

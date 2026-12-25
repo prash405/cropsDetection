@@ -1,4 +1,5 @@
 import { Cpu } from "lucide-react";
+import { useI18n } from "../i18n/I18n";
 
 /**
  * Dropdown to choose which engine analyses the photo.
@@ -6,10 +7,11 @@ import { Cpu } from "lucide-react";
  * the current task are shown but disabled.
  */
 export default function EngineSelect({ engines, task, value, onChange, disabled }) {
+  const { t } = useI18n();
   return (
     <label className="mb-4 flex items-center justify-center gap-2 text-sm text-slate-400">
       <Cpu size={16} className="text-neon" />
-      <span>Model</span>
+      <span>{t("model")}</span>
       <select
         value={value}
         disabled={disabled}
@@ -19,11 +21,11 @@ export default function EngineSelect({ engines, task, value, onChange, disabled 
         {engines.map((e) => {
           const supported = e.tasks.includes(task);
           const usable = e.available && supported;
-          const note = !supported ? " (not for this task)" : !e.available ? ` (${e.reason})` : "";
+          const note = !supported ? ` ${t("notForTask")}` : !e.available ? ` (${e.reason})` : "";
           return (
             <option key={e.id} value={e.id} disabled={!usable}>
               {e.label}
-              {e.offline ? "" : " · online"}
+              {e.offline ? "" : ` · ${t("online")}`}
               {note}
             </option>
           );

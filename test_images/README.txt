@@ -14,3 +14,7 @@ pest/      24 photos (2 per class) from the test part of the Kaggle dataset
            rupankarmajumdar/crop-pests-dataset (AgroPest-12, MIT licence).
            The file name starts with the correct class, e.g. Ants_1.jpg.
            Use them in the Pest tab. Each photo contains only that one class.
+
+weed/      42 photos (2 per weed class, 21 classes; cotton itself is left out) from the test part of
+           the Kaggle dataset engineernuman/pakistani-cotton-weed-detection-dataset (CC BY 4.0).
+           The file name starts with the correct weed, e.g. bindweed_1.jpg. Use them in the Weed tab.

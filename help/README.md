@@ -267,7 +267,32 @@ Endpoints: `POST /predict/pest` and `/predict/weed` on the model service, `/api/
 - Two real field photos of potato late blight (Wikimedia): both predicted as `Potato___Late_blight`, with low confidence (31 and 39 percent). The first 38-class model got both wrong.
 - Rice, wheat and sugarcane have not been tested in the app. Sugarcane has only 80 training photos per class and is the weakest.
 
-## 13. Sharing the trained models
+## 12.1 Online model (AgroScan Pro, Gemini)
+
+The "Model" dropdown above the upload box switches between `AgroScan` (our own models, offline) and `AgroScan Pro` (Google Gemini, online). Pro works for all four tasks: disease, crop type, pest and weed. The key goes in `backend/.env` as `GEMINI_API_KEY=...` (the file is not in Git). Restart the backend after changing it.
+- The photo is sent to Google when Pro is selected. The local model keeps it on your computer.
+- Pest and weed boxes from Pro come from the language model's own box output. The confidence value is what the model says about itself, not a measured probability.
+- Pro names pests and weeds freely in English, so names outside the 12 trained pest classes are not translated into Marathi or Hindi.
+- Free API keys have rate limits. When the limit is reached the app shows "limit reached, try later".
+- Checked here: Pro returned results for disease, crop and pest on sample photos. The weed task returned a valid empty answer on a potato leaf photo that has no weeds. It has not been tested on a real weed photo.
+
+## 13. Weather tab and languages
+
+**Languages.** The language switch (EN, मराठी, हिंदी) in the top right changes all UI text and the names of crops, diseases and pests in the results. The choice is saved in the browser. The text is in `frontend/src/i18n/translations.js`. To add or fix a word, edit that file. Names that are not listed there (for example most weed names) stay in English. The Marathi and Hindi wording was written by an AI assistant and has not been reviewed by a farmer or an agronomist, so have a native speaker check it.
+
+**Weather tab.** It shows the current weather, a 7-day forecast and a few farm tips for a chosen place.
+- "Use my location" asks the browser for permission. If it is refused, search for a village or city by name.
+- The place name comes from BigDataCloud (reverse lookup) and Open-Meteo (search). Weather comes from Open-Meteo. None of them needs an API key. The browser calls them directly, so an internet connection is required. The chosen location is stored only in the browser (`localStorage`).
+- Marathi place names come from the Hindi lookup, because the lookup has no Marathi data. The spelling of some names can differ from Marathi usage, for example Nashik appears as नासिक.
+- Farm tips are simple rules in `frontend/src/weather/api.js` (`buildAdvice`):
+  - Spray: avoid if today's wind is above 15 km/h, the rain chance is 50 percent or more, or rain is 2 mm or more.
+  - Irrigation: skip if the next 3 days bring 10 mm of rain or more. Likely needed if the rain is less than half of the 3-day evapotranspiration.
+  - Fungal disease risk: counts the hours in the next 72 h with humidity of 85 percent or more and 10 to 30 degrees C. 24 hours or more is high, 10 or more is medium.
+  - Heat warning at 38 degrees C or more, cold warning at 8 degrees C or lower.
+  These thresholds are rough guides, not tested against field data. Adjust them with local advice.
+- After a disease result that is not "healthy", the Disease tab shows a short note with the 3-day rain chance and the fungal risk, once a location is set.
+
+## 14. Sharing the trained models
 
 `model/disease/weights/model.pt` and `classes.json` were added to Git with `git add -f`, so a clone already has them. `pest.pt` and `weed.pt` (about 21 MB each) are ignored by `.gitignore` unless they are added the same way:
 ```

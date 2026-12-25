@@ -15,7 +15,7 @@ body,
 body {
   background: #05080f;
   color: #e5f2ff;
-  font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+  font-family: "Inter", "Segoe UI", "Nirmala UI", "Noto Sans Devanagari", system-ui, sans-serif;
 }
 
 .grid-bg {
