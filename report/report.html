@@ -1,0 +1,616 @@
+﻿<html><head><meta charset="utf-8"><style>
+body { font-family: 'Times New Roman'; font-size: 12pt; }
+p { text-align: justify; }
+p.cover { text-align: center; font-size: 14pt; }
+pre { font-family: Consolas; font-size: 9pt; }
+table { border-collapse: collapse; width: 100%; }
+td, th { border: 1px solid #000; padding: 3pt; font-size: 10.5pt; vertical-align: top; }
+th { background: #d9d9d9; }
+</style></head><body><p class="cover" style="margin-top:60pt"><b>A PROJECT REPORT ON</b></p>
+<p class="cover" style="font-size:26pt"><b>AGROSCAN AI</b></p>
+<p class="cover" style="font-size:16pt"><b>Crop Disease, Pest and Weed Detection using Deep Learning</b></p>
+<p class="cover">Submitted in partial fulfilment of the requirements for the degree of</p>
+<p class="cover"><b>[Degree name, for example Bachelor of Engineering / B.Sc. Computer Science]</b></p>
+<p class="cover">by</p>
+<p class="cover"><b>[Student name] (Roll No. [____])</b></p>
+<p class="cover">Under the guidance of</p>
+<p class="cover"><b>[Guide name, designation]</b></p>
+<p class="cover" style="margin-top:40pt"><b>[Department name]</b><br><b>[College name]</b><br>[University name]<br>Academic year [20__ - 20__]</p>
+<p class="cover" style="page-break-before:always"><b>CERTIFICATE</b></p>
+<p>This is to certify that the project report titled <b>"AgroScan AI: Crop Disease, Pest and Weed Detection using Deep Learning"</b> is a bonafide record of the work carried out by <b>[Student name]</b>, Roll No. [____], in partial fulfilment of the requirements for the degree of [degree name] of [university name] during the academic year [20__ - 20__]. The work has not been submitted to any other institution for the award of a degree or diploma.</p>
+<p><br><br>[Guide name]&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[Head of Department]&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[Principal]<br>Project Guide&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Head of Department&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Principal</p>
+<p>Examiner: ____________________&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Date: ____________</p>
+<p class="cover" style="page-break-before:always"><b>DECLARATION</b></p>
+<p>I declare that this report is my own work. It describes the AgroScan AI project that I designed, trained and implemented. Public datasets, libraries and services used in the project are named in the report and in the references. Where an AI assistant helped with wording, code or translation, I have reviewed the result and take responsibility for it.</p>
+<p><br>Place: ____________<br>Date: ____________&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Signature: ____________</p>
+<p class="cover" style="page-break-before:always"><b>ACKNOWLEDGEMENT</b></p>
+<p>I thank my project guide, [guide name], for direction and regular feedback during this work. I thank the Head of the Department and the faculty of [department name] for the laboratory and computing facilities. I am grateful to the authors and maintainers of PlantVillage, PlantDoc and the other public datasets, and of PyTorch, Ultralytics, FastAPI, React and the other open-source tools that this project is built on. The free GPU time on Google Colab and the free weather data from Open-Meteo made the work possible without any cost. I also thank my family and friends for their support and for testing the application.</p>
+<p>[Student name]</p>
+<h1 class="front" style="page-break-before:always">Abstract</h1>
+<p>Crop diseases, insect pests and weeds reduce the yield and quality of food crops every season. A farmer usually notices the damage only after it has spread, and the nearest expert may be many kilometres away. This project, named <b>AgroScan AI</b>, is a web application that lets a user upload a photograph of a crop leaf or a field and receive an automatic analysis within a few seconds.</p>
+<p>The system performs four tasks: leaf disease identification, crop type identification, pest detection and weed detection. Disease identification uses a ResNet18 convolutional neural network, pretrained on ImageNet and fine-tuned by transfer learning on a merged dataset of 48 classes. The data come from PlantVillage, an Indian crop-disease dataset (rice, wheat and sugarcane) and PlantDoc, which contains real field photographs. The crop type is derived from the same model by adding up the probabilities of all classes that belong to one crop, so no second network is needed. Pests and weeds are located with two separate YOLOv8 object detectors that draw bounding boxes on the image.</p>
+<p>The application has three layers. A React web interface runs in the browser. A Node.js and Express backend validates uploads and routes each request to an analysis engine. A Python FastAPI service loads the trained PyTorch and YOLO models and returns predictions. A second, online engine based on Google Gemini can be selected from the same interface when an API key is available. The interface is available in English, Marathi and Hindi, offers seven colour themes, and includes a weather tab that gives a seven-day forecast and simple farm advice (spraying, irrigation and fungal-risk hints) from free public weather data.</p>
+<p>The first 38-class disease model reached a validation accuracy of 0.98. The pest detector reached an mAP50 of 0.78 on its test split. On 38 sample leaf photographs the final disease model identified 37 correctly. The report describes the design, the datasets, the training method, the implementation, the test results and the limits of the system, and lists the work that would make it more useful to farmers.</p>
+<p><b>Keywords:</b> crop disease detection, deep learning, transfer learning, ResNet18, YOLOv8, FastAPI, React, precision agriculture.</p>
+
+<p class="cover" style="page-break-before:always"><b>INDEX</b></p>
+<p>[[TOC]]</p>
+
+<h1 style="page-break-before:always">1. Introduction</h1>
+<h2>1.1 Background</h2>
+<p>Agriculture supports a large part of the Indian population and is the main source of income in many rural districts. The yield of a field depends on soil, water, seed and weather, but it also depends on how early a problem is noticed. Fungal, bacterial and viral diseases spread from plant to plant. Insects feed on leaves and fruit. Weeds compete with the crop for water, light and nutrients. If any of these is found late, the farmer loses part of the harvest or spends more on chemicals than necessary.</p>
+<p>Traditionally a farmer identifies a problem by experience or by showing a sample to an agricultural officer or a shop that sells pesticides. This works, but it depends on the availability of a knowledgeable person, and different people may give different advice for the same symptom. Many diseases look alike in the early stage. A yellow spot on a tomato leaf may be an early fungal infection, a nutrient shortage or a virus. Wrong identification leads to the wrong spray, which costs money and may harm the soil and the farmer's health.</p>
+<p>Smartphones have reached most villages. A phone camera can capture a leaf in good detail, and a phone can connect to a web application. Advances in deep learning over the last decade have made it possible for a computer to classify images with accuracy close to, and sometimes better than, a trained person on well-defined tasks. Combining these two facts gives the idea behind this project: a farmer photographs the problem, uploads the photo, and the system names the likely disease, pest or weed.</p>
+<h2>1.2 Motivation</h2>
+<p>The project was motivated by three observations. First, the need for early and cheap diagnosis is real and common to every crop. Second, public datasets of labelled leaf images now exist, and free cloud GPUs such as Google Colab make training a model possible without buying hardware. Third, most existing apps handle only one task, usually disease classification, and are available only in English. A farmer also needs to know whether the weather allows spraying, so a single tool that combines image analysis, local language and weather information is more useful than separate tools.</p>
+<h2>1.3 Overview of the Proposed System</h2>
+<p>AgroScan AI is a three-tier web application. The user opens the web page, chooses a task (disease, crop type, pest or weed, or weather), uploads a JPEG or PNG image of up to 5 MB, and presses <i>Analyze</i>. The page shows the top predictions with confidence bars. For pests and weeds it also draws boxes on the image. If the leaf is diseased, the page adds a short note about rain and fungal risk for the next three days at the chosen location.</p>
+<p>The system supports two analysis engines. <b>AgroScan</b> is the project's own set of trained models. It runs on the local computer and works without internet. <b>AgroScan Pro</b> sends the photo to Google Gemini and works for all four tasks, but needs internet and an API key. The user selects the engine from a drop-down list above the upload box.</p>
+<h2>1.4 Scope of the Project</h2>
+<p>The project covers the following:</p>
+<ul>
+<li>Training of an image classifier for 48 leaf classes, covering 17 crops and their common diseases.</li>
+<li>Derivation of the crop type from the same classifier.</li>
+<li>Training of two YOLOv8 detectors, one for 12 pest classes and one for 22 weed classes.</li>
+<li>A REST API and a model service that expose these models.</li>
+<li>A multilingual web interface with weather information and simple advice.</li>
+</ul>
+<p>The project does not cover treatment recommendations for a specific disease, identification of nutrient deficiency, drone or satellite imagery, a mobile application, or user accounts and history. These are listed under future scope in Chapter 15.</p>
+<h2>1.5 Organisation of the Report</h2>
+<p>Chapter 2 reviews the background and related work. Chapter 3 states the problem and the objectives. Chapter 4 lists the requirements. Chapter 5 presents the system architecture and design. Chapter 6 describes the datasets, Chapter 7 the disease and crop models, and Chapter 8 the pest and weed detectors. Chapters 9 to 11 describe the backend, the frontend and the weather module. Chapter 12 covers setup and deployment. Chapter 13 reports test results. Chapter 14 discusses limitations, Chapter 15 future scope, and Chapter 16 concludes. References and appendices follow.</p>
+
+<h1>2. Literature Review and Background</h1>
+<h2>2.1 Image-based Plant Disease Detection</h2>
+<p>Early work on automatic plant disease detection used hand-designed features. Researchers segmented the diseased region of a leaf, then computed colour histograms, texture measures such as the grey-level co-occurrence matrix, and shape descriptors. A classifier such as a support vector machine or k-nearest neighbours was trained on these features. These systems worked on a few diseases under controlled lighting, but the features had to be redesigned for each crop and each camera, and accuracy fell sharply on new photos.</p>
+<p>Deep convolutional neural networks changed this. Instead of designed features, the network learns filters from the data. Early layers respond to edges and colours, middle layers to textures and spots, and later layers to whole disease patterns. Mohanty, Hughes and Salathe (2016) trained deep networks on the PlantVillage dataset and reported accuracy above 99 percent on held-out lab images, but they also showed that accuracy dropped to about 31 percent when the same model was tested on images taken under different conditions. This gap between lab images and field images is still the main difficulty in this area and is one reason this project adds the PlantDoc field dataset.</p>
+<h2>2.2 Convolutional Neural Networks</h2>
+<p>A convolutional neural network (CNN) processes an image through a stack of layers. A convolution layer slides a small filter over the image and records how strongly each region matches the filter. A non-linear activation function, usually ReLU, keeps positive responses. A pooling or strided layer reduces the size of the feature map. After many such layers a final fully connected layer converts the features into one score per class, and a softmax function turns the scores into probabilities that add up to one.</p>
+<p>Training adjusts the filter values to reduce a loss function. For classification the usual loss is cross-entropy, which is small when the probability given to the correct class is high. The adjustment uses back-propagation to compute gradients and an optimiser such as Adam to apply them.</p>
+<h2>2.3 Residual Networks</h2>
+<p>Making a network deeper usually helps, but very deep plain networks are hard to train because gradients become small as they travel back through many layers. He et al. (2016) introduced the residual network (ResNet). Each block adds a shortcut connection that passes its input forward and adds it to the block's output. The block therefore learns a correction to its input, not a full transformation, and gradients can flow through the shortcut. ResNet18 has 18 weighted layers and about 11 million parameters. It is small enough to train on a free GPU in minutes and to run on a laptop CPU for single images, and it is still accurate. This balance is why it was chosen.</p>
+<h2>2.4 Transfer Learning</h2>
+<p>Training a deep network from random values needs a very large dataset. Transfer learning avoids this. A network first trained on ImageNet, a collection of over a million photos in 1,000 classes, has already learned general visual features. For a new task the last layer is replaced to match the new classes, and the whole network is trained for a few epochs on the new data at a modest learning rate. The early filters need little change, so training is fast and works with fewer images. This project uses the ImageNet weights supplied with torchvision.</p>
+<h2>2.5 Object Detection and YOLO</h2>
+<p>Classification says what is in an image. Detection says what and where. A detector outputs a list of boxes, each with a class label and a confidence score. The YOLO (You Only Look Once) family, introduced by Redmon et al. (2016), predicts boxes and classes for the whole image in a single forward pass, which makes it fast. YOLOv8, released by Ultralytics, uses an anchor-free head and provides small to large variants. This project uses it for pests and weeds because a field photo may contain several objects of different kinds, and the farmer needs to see where each one is.</p>
+<p>Detectors are evaluated with mean average precision. The value mAP50 counts a detection as correct when its box overlaps the true box by at least 50 percent (intersection over union), and averages the precision over all classes. The stricter mAP50-95 averages over overlap thresholds from 50 to 95 percent.</p>
+<h2>2.6 Existing Tools</h2>
+<table>
+<tr><th>Tool type</th><th>Typical strength</th><th>Typical limit</th></tr>
+<tr><td>Single-purpose disease apps</td><td>Accurate on supported crops</td><td>One task only, mostly English</td></tr>
+<tr><td>General image-labelling services</td><td>Broad knowledge</td><td>Not tuned for crops, need internet, may cost money</td></tr>
+<tr><td>Printed guides and helplines</td><td>Expert advice</td><td>Slow, depends on the expert being available</td></tr>
+<tr><td>Weather apps</td><td>Good forecasts</td><td>No link to crop disease or spraying decisions</td></tr>
+</table>
+<p>AgroScan AI tries to cover the gap by joining several tasks, three languages and weather advice in one interface, with an offline option.</p>
+
+<h1>3. Problem Statement and Objectives</h1>
+<h2>3.1 Problem Statement</h2>
+<p>Farmers need a quick, low-cost and understandable way to identify crop diseases, pests and weeds from a photograph, in their own language, and to know whether the weather allows them to act. Existing tools either solve only one part of this, are available only in English, or need a constant internet connection.</p>
+<h2>3.2 Objectives</h2>
+<ol>
+<li>To build an image classifier that identifies the disease, or a healthy state, of a leaf for many crops, including rice, wheat and sugarcane.</li>
+<li>To identify the crop type from a photo without training a separate model.</li>
+<li>To detect and locate pests and weeds in field photographs with bounding boxes.</li>
+<li>To offer a web interface in English, Marathi and Hindi that works on a phone browser and on a computer.</li>
+<li>To give a weather forecast and simple farm advice for the chosen location, using free data sources.</li>
+<li>To keep the design modular so that a new analysis engine or a new language can be added with little change.</li>
+<li>To make the whole system run offline on one computer, with an optional online engine for comparison.</li>
+</ol>
+<h2>3.3 Expected Outcome</h2>
+<p>A working application in which a user uploads a leaf photo and sees the top three disease predictions with percentages, uploads a field photo and sees pests or weeds marked with boxes, and opens the weather tab to see the forecast and advice. The trained models, the code and a setup guide are stored in a Git repository so that the project can be reproduced on another computer.</p>
+
+<h1>4. Requirements Analysis</h1>
+<h2>4.1 Functional Requirements</h2>
+<table>
+<tr><th>ID</th><th>Requirement</th></tr>
+<tr><td>F1</td><td>The user can upload a JPEG or PNG image by clicking or by drag and drop.</td></tr>
+<tr><td>F2</td><td>The system rejects files that are not JPEG or PNG, or are larger than 5 MB, and shows a message.</td></tr>
+<tr><td>F3</td><td>The system returns the top three disease predictions with confidence values.</td></tr>
+<tr><td>F4</td><td>The system returns the top three crop types with confidence values.</td></tr>
+<tr><td>F5</td><td>The system returns pest and weed detections with labels, confidence values and bounding boxes, and draws them over the image.</td></tr>
+<tr><td>F6</td><td>The user can choose between the offline AgroScan engine and the online AgroScan Pro engine.</td></tr>
+<tr><td>F7</td><td>The user can switch the language between English, Marathi and Hindi, and the choice is remembered.</td></tr>
+<tr><td>F8</td><td>The user can switch between seven colour themes, and the choice is remembered.</td></tr>
+<tr><td>F9</td><td>The user can set a location by browser permission or by searching a place name, and then see current weather and a seven-day forecast.</td></tr>
+<tr><td>F10</td><td>The system shows farm advice (spray, irrigation, fungal risk, heat and cold warnings) from the forecast.</td></tr>
+<tr><td>F11</td><td>After a disease result that is not healthy, the system shows the rain chance and fungal risk for the next three days.</td></tr>
+</table>
+<h2>4.2 Non-functional Requirements</h2>
+<ul>
+<li><b>Performance:</b> a local prediction on a laptop CPU should finish in a few seconds. The online engine depends on the network.</li>
+<li><b>Usability:</b> the page must be usable on a phone screen, with large touch targets and short messages.</li>
+<li><b>Reliability:</b> failures such as a stopped model service, a missing API key or a rate limit must produce a clear message, not a blank page.</li>
+<li><b>Security:</b> uploaded files are limited by type and size, kept in memory and not written to disk, and API keys are kept in an environment file that is excluded from Git.</li>
+<li><b>Maintainability:</b> each engine, each language and each theme lives in its own file or entry.</li>
+<li><b>Portability:</b> the system runs on Windows, and on Linux or macOS with the same commands apart from the shell syntax.</li>
+</ul>
+<h2>4.3 Software Requirements</h2>
+<table>
+<tr><th>Component</th><th>Technology</th></tr>
+<tr><td>Model training</td><td>Python 3.12, PyTorch, torchvision, Ultralytics YOLOv8, kagglehub, Google Colab (T4 GPU)</td></tr>
+<tr><td>Model service</td><td>FastAPI, Uvicorn, Pillow, python-multipart</td></tr>
+<tr><td>Backend</td><td>Node.js 18 or later, Express 4, Multer, CORS, dotenv</td></tr>
+<tr><td>Frontend</td><td>React 18, Vite 5, Tailwind CSS 4, Framer Motion, Lucide icons</td></tr>
+<tr><td>Version control</td><td>Git and GitHub</td></tr>
+<tr><td>External services</td><td>Open-Meteo (forecast and place search), BigDataCloud (reverse lookup), Google Gemini API (optional)</td></tr>
+</table>
+<h2>4.4 Hardware Requirements</h2>
+<table>
+<tr><th>Purpose</th><th>Minimum</th></tr>
+<tr><td>Running the application</td><td>A computer with 8 GB RAM and a modern CPU. A GPU is not needed.</td></tr>
+<tr><td>Training</td><td>A free Google Colab session with a T4 GPU. Training the disease model on a laptop CPU takes hours.</td></tr>
+<tr><td>Disk space</td><td>About 8 GB for the datasets when training. Less than 1 GB to run the application with trained weights.</td></tr>
+<tr><td>Client device</td><td>Any phone or computer with a current web browser.</td></tr>
+</table>
+
+<h1>5. System Architecture and Design</h1>
+<h2>5.1 Architecture Overview</h2>
+<p>The system has three runtime parts that talk to each other over HTTP. The browser runs the React interface. A Node.js server receives uploads and decides which engine handles them. A Python server holds the trained models in memory. Node.js cannot run a PyTorch model directly, so it forwards the image to the Python service. This separation also lets each part be replaced or scaled on its own.</p>
+<pre>
+ Browser (React + Vite, port 5173)
+        |  POST /api/{disease|crop|pest|weed}?engine=local|gemini
+        v
+ Node.js / Express backend (port 5000)
+        |  validates file, picks engine
+        |-----------------------------+
+        v                             v
+ Local engine                   Gemini engine
+ POST /predict/{task}           HTTPS call to Google
+        |                       (needs API key, internet)
+        v
+ Python FastAPI model service (port 8000)
+        |-- ResNet18   (disease, crop)
+        |-- YOLOv8     (pest, weed)
+</pre>
+<p>During development the Vite server proxies every request that starts with <code>/api</code> to port 5000, so the browser sees one origin and no extra cross-origin setup is needed.</p>
+<h2>5.2 Design Decisions</h2>
+<table>
+<tr><th>Decision</th><th>Reason</th></tr>
+<tr><td>Separate Python model service</td><td>PyTorch and Ultralytics are Python libraries. Keeping them in their own process keeps the Node.js code simple and allows the model service to run on a different machine.</td></tr>
+<tr><td>Engine abstraction in the backend</td><td>Every engine has the same interface, so a new engine is one new file and one line in a list.</td></tr>
+<tr><td>Crop type from disease probabilities</td><td>The disease class names already contain the crop. Summing probabilities per crop needs no extra data and no extra training.</td></tr>
+<tr><td>Two separate YOLO models</td><td>Pests and weeds come from different datasets with different classes. Separate models avoid one task hurting the other.</td></tr>
+<tr><td>Files kept in memory</td><td>Multer memory storage means no uploaded photo is saved on the server disk.</td></tr>
+<tr><td>Free weather services without keys</td><td>Farmers and students can run the project without registration or cost.</td></tr>
+<tr><td>Settings saved in the browser</td><td>Language, theme and location are stored in <code>localStorage</code>, so no user account or database is needed.</td></tr>
+</table>
+<h2>5.3 Data Flow for a Disease Analysis</h2>
+<ol>
+<li>The user selects a file. The page checks the type (JPEG or PNG) and the size (up to 5 MB) and shows a preview.</li>
+<li>On pressing <i>Analyze</i>, the page sends a multipart POST request to <code>/api/disease?engine=local</code>.</li>
+<li>The Express server checks that a file is present, that the engine exists and supports the task, and that the engine is available.</li>
+<li>The local engine builds a new multipart request and posts the image to <code>http://localhost:8000/predict/disease</code>.</li>
+<li>The FastAPI service resizes the image to 224 by 224, normalises it, runs the ResNet18 network, applies softmax and returns the three most probable classes.</li>
+<li>Express adds the engine name to the response and returns it to the browser.</li>
+<li>The page shows each class name in the chosen language with a bar that grows to the confidence value.</li>
+</ol>
+<h2>5.4 Module Description</h2>
+<table>
+<tr><th>Module</th><th>Location</th><th>Responsibility</th></tr>
+<tr><td>Data preparation</td><td>model/download_data.py</td><td>Download three Kaggle datasets and merge them into one train and one validation folder.</td></tr>
+<tr><td>Disease training</td><td>model/disease/train.py</td><td>Fine-tune ResNet18 and save the best weights and the class list.</td></tr>
+<tr><td>Pest and weed training</td><td>model/pest_detection/train.py</td><td>Download a YOLO dataset, train YOLOv8 and save pest.pt or weed.pt.</td></tr>
+<tr><td>Model service</td><td>model/api.py</td><td>Load the weights and serve the predict endpoints.</td></tr>
+<tr><td>Backend</td><td>backend/server.js and backend/engines</td><td>Upload handling, validation and engine routing.</td></tr>
+<tr><td>Interface</td><td>frontend/src</td><td>Upload, results, language, theme, weather.</td></tr>
+</table>
+<h2>5.5 API Design</h2>
+<p>The backend exposes a small REST API. All analysis endpoints accept a multipart form with one field named <code>image</code>, and an optional query parameter <code>engine</code> that defaults to <code>local</code>.</p>
+<table>
+<tr><th>Method and path</th><th>Purpose</th><th>Response</th></tr>
+<tr><td>GET /api/health</td><td>Check that the backend is running</td><td>{"status":"ok"}</td></tr>
+<tr><td>GET /api/engines</td><td>List engines, their tasks and availability</td><td>{"engines":[...]}</td></tr>
+<tr><td>POST /api/disease</td><td>Leaf disease classification</td><td>predictions (label, confidence)</td></tr>
+<tr><td>POST /api/crop</td><td>Crop type classification</td><td>predictions (label, confidence)</td></tr>
+<tr><td>POST /api/pest</td><td>Pest detection</td><td>detections (label, confidence, box), count</td></tr>
+<tr><td>POST /api/weed</td><td>Weed detection</td><td>detections (label, confidence, box), count</td></tr>
+</table>
+<p>The model service has matching endpoints under <code>/predict</code> and a <code>/health</code> endpoint. A bounding box is returned as four numbers between 0 and 1: the left, top, right and bottom edges as fractions of the image width and height. Using fractions means the interface can draw the box on the image at any display size.</p>
+<h2>5.6 Error Handling</h2>
+<table>
+<tr><th>Situation</th><th>Status</th><th>Message source</th></tr>
+<tr><td>No file, or a file that is not JPEG or PNG</td><td>400</td><td>Backend</td></tr>
+<tr><td>Unknown engine, or engine does not support the task</td><td>400</td><td>Backend</td></tr>
+<tr><td>Engine not available (for example, no API key)</td><td>503</td><td>Engine</td></tr>
+<tr><td>Model weights not found</td><td>503</td><td>Model service</td></tr>
+<tr><td>Model service not running</td><td>502</td><td>Local engine</td></tr>
+<tr><td>Image cannot be decoded</td><td>400</td><td>Model service</td></tr>
+</table>
+<p>Every failure carries a short readable message, and the interface shows it in a red box under the upload area.</p>
+
+<h1>6. Datasets</h1>
+<h2>6.1 Why Several Datasets</h2>
+<p>No single public dataset covers the crops of interest and the conditions in which a farmer takes photos. PlantVillage is large and clean, but its images are taken in a lab with one leaf on a plain background. A model trained only on it works well on similar images and poorly on a photo taken in a field. The project therefore merges three datasets into one class list. All three are downloaded with the <code>kagglehub</code> library, which does not need a Kaggle login.</p>
+<h2>6.2 Disease Datasets</h2>
+<table>
+<tr><th>No.</th><th>Dataset</th><th>Content</th><th>Use</th></tr>
+<tr><td>1</td><td>New Plant Diseases Dataset (PlantVillage)</td><td>38 classes, about 87,000 lab images</td><td>Its train folder becomes train, its valid folder becomes val.</td></tr>
+<tr><td>2</td><td>Top Agriculture Crop Disease</td><td>Rice (4 classes), wheat (3) and sugarcane (3)</td><td>Split 80 percent train and 20 percent validation per class. Corn and potato folders are skipped because they are copies of PlantVillage.</td></tr>
+<tr><td>3</td><td>PlantDoc</td><td>Real field photos of many crops</td><td>26 folders mapped onto PlantVillage class names. Its train part goes to train, its test part to val.</td></tr>
+</table>
+<p>The merged result has 48 classes: the 38 PlantVillage classes and 10 classes for rice, wheat and sugarcane. They cover 17 crops: apple, blueberry, cherry, corn, grape, orange, peach, bell pepper, potato, raspberry, rice, soybean, squash, strawberry, sugarcane, tomato and wheat.</p>
+<h2>6.3 Merging Procedure</h2>
+<p>The script <code>download_data.py</code> carries out three steps and writes into <code>model/data/disease/train</code> and <code>val</code>.</p>
+<ol>
+<li><b>PlantVillage.</b> It finds the <i>train</i> and <i>valid</i> folders in the download and copies them as they are.</li>
+<li><b>Indian crops.</b> For every class folder except corn and potato it normalises the name (for example <code>Sugarcane__Red_Rot</code> becomes <code>Sugarcane___Red_Rot</code>, using three underscores like PlantVillage), shuffles the images with a fixed random seed of 42, copies 80 percent to train and 20 percent to val, and prefixes the file names with <code>in_</code> to avoid name clashes.</li>
+<li><b>PlantDoc.</b> A dictionary maps PlantDoc folder names to PlantVillage class names, for example <code>Tomato_leaf_late_blight</code> to <code>Tomato___Late_blight</code>. Folders that are not in the dictionary are skipped and printed so that nothing is merged by mistake. Files get the prefix <code>pd_</code>.</li>
+</ol>
+<p>At the end the script prints the number of train and validation classes. The two numbers must be equal, otherwise the validation score would be misleading.</p>
+<h2>6.4 Class Naming Convention</h2>
+<p>Class names follow the PlantVillage form <code>Crop___Condition</code>, with three underscores between the crop and the condition. Examples are <code>Tomato___Late_blight</code> and <code>Apple___healthy</code>. The three Indian crops follow the same form (for example <code>Sugarcane___Red_Rot</code>), although the class list stored with the model has a few names such as <code>Sugarcane_Red_Rot</code> that use one underscore. The function <code>crop_of</code> in the model service therefore splits at three underscores when they are present and at the first underscore otherwise, so both forms give the correct crop name.</p>
+<h2>6.5 Pest and Weed Datasets</h2>
+<table>
+<tr><th>Task</th><th>Dataset</th><th>Size and classes</th><th>Licence</th></tr>
+<tr><td>Pest</td><td>Crop Pests Dataset (AgroPest-12)</td><td>563 MB, 12 classes, YOLO labels</td><td>MIT</td></tr>
+<tr><td>Weed</td><td>Pakistani Cotton Weed Detection Dataset</td><td>1.7 GB, about 9,900 images, 22 classes, YOLO labels</td><td>CC BY 4.0</td></tr>
+</table>
+<p>The 12 pest classes are ants, bees, beetles, caterpillars, earthworms, earwigs, grasshoppers, moths, slugs, snails, wasps and weevils. The weed classes include bindweed, carpetweed and Cynodon dactylon. The weed dataset comes from cotton fields in Pakistan, and weeds in other regions can differ, which is noted as a limit in Chapter 14.</p>
+<h2>6.6 Datasets Considered and Not Used</h2>
+<ul>
+<li>A cotton disease dataset with only two classes, diseased and fresh, was rejected because it cannot name a specific disease and mixes leaves with whole plants.</li>
+<li>A 20,000-image multi-class crop disease set was not added yet. It is large, and some of its classes are pests, not diseases.</li>
+<li>A five-class cotton disease dataset is a candidate for adding cotton later.</li>
+</ul>
+
+<h1>7. Disease and Crop Type Models</h1>
+<h2>7.1 Model Architecture</h2>
+<p>The disease classifier is a ResNet18 from torchvision, created with the default ImageNet weights. The last fully connected layer originally has 1,000 outputs. It is replaced by a new linear layer with one output per class found in the training folder, which is 48 for the merged dataset. All layers remain trainable, so the whole network is fine-tuned and not only the new layer.</p>
+<h2>7.2 Preprocessing and Augmentation</h2>
+<p>Images are converted to 224 by 224 pixels and normalised with the ImageNet mean (0.485, 0.456, 0.406) and standard deviation (0.229, 0.224, 0.225). This normalisation must be the same in training and in the service, because the pretrained filters expect it.</p>
+<p>Training images are augmented so that the model sees more variety than the raw dataset holds:</p>
+<table>
+<tr><th>Augmentation</th><th>Setting</th><th>Purpose</th></tr>
+<tr><td>Random resized crop</td><td>Output 224, scale 50 to 100 percent</td><td>Handles leaves that fill different parts of the frame.</td></tr>
+<tr><td>Horizontal and vertical flip</td><td>Random</td><td>A leaf has no fixed up or left direction.</td></tr>
+<tr><td>Rotation</td><td>Up to 30 degrees</td><td>Phones are held at different angles.</td></tr>
+<tr><td>Colour jitter</td><td>Brightness 0.3, contrast 0.3, saturation 0.3, hue 0.05</td><td>Different light, sun and shade, and different cameras.</td></tr>
+</table>
+<p>Validation images are only resized and normalised, so the score reflects the real input.</p>
+<h2>7.3 Training Procedure</h2>
+<table>
+<tr><th>Setting</th><th>Value</th></tr>
+<tr><td>Loss function</td><td>Cross-entropy</td></tr>
+<tr><td>Optimiser</td><td>Adam, learning rate 0.001</td></tr>
+<tr><td>Batch size</td><td>32 (changeable with --batch)</td></tr>
+<tr><td>Epochs</td><td>5 by default (changeable with --epochs)</td></tr>
+<tr><td>Device</td><td>CUDA if available, otherwise CPU</td></tr>
+<tr><td>Data loading</td><td>Two worker processes, shuffled training data</td></tr>
+</table>
+<p>After each epoch the model is evaluated on the validation folder. If the validation accuracy is the best so far, the weights are written to <code>weights/model.pt</code> and the class list to <code>weights/classes.json</code>. The saved model is therefore the best epoch, not the last one. The command is:</p>
+<pre>python disease/train.py --epochs 5</pre>
+<h2>7.4 Training Environment</h2>
+<p>Training runs on Google Colab with a free T4 GPU, in five notebook cells: check the GPU, clone the repository, download and merge the datasets (about 8 GB), run the training script, and download the two result files. The datasets and weights are not stored in Git by default, because they are large. The disease weights, about 45 MB, were added with <code>git add -f</code> so a fresh clone already contains them.</p>
+<h2>7.5 Inference</h2>
+<p>The model service loads the weights on the first request, not at start-up, and keeps the model in memory. It rebuilds a ResNet18, sets the last layer to the size of the class list, loads the saved state and switches to evaluation mode. For each request it decodes the image, converts it to RGB, applies the validation transform, runs the network without gradients and applies softmax. The three most probable classes are returned with their probabilities rounded to four decimals.</p>
+<p>If the weights file does not exist, the service answers with status 503 and the message <i>Disease model not trained yet</i>, which the interface shows to the user.</p>
+<h2>7.6 Crop Type Identification</h2>
+<p>The crop type is not a separate model. The service takes the 48 class probabilities, finds the crop of each class from its name, and adds the probabilities of all classes that belong to the same crop. The three crops with the highest totals are returned. For example, if a photo gives 0.60 to <code>Tomato___Late_blight</code> and 0.25 to <code>Tomato___Early_blight</code>, the crop total for tomato is 0.85 even though no single tomato class reached that value.</p>
+<p>This approach has two advantages. It needs no extra dataset or training. It also gives a more stable answer than a disease label, because the model may confuse two diseases of the same crop but still be sure about the crop. Its limit is that it only knows the crops that the disease model knows.</p>
+<h2>7.7 Results</h2>
+<table>
+<tr><th>Model or test</th><th>Result</th></tr>
+<tr><td>First model, 38 PlantVillage classes</td><td>Validation accuracy 0.98</td></tr>
+<tr><td>Final model, 48 merged classes: 38 sample photos, one per PlantVillage class</td><td>37 of 38 correct. The only miss was <i>Strawberry___healthy</i>, predicted as <i>Apple___healthy</i>.</td></tr>
+<tr><td>Crop type on the same 38 photos</td><td>37 of 38 correct (the same miss).</td></tr>
+<tr><td>Two real field photos of potato late blight</td><td>Both predicted as <i>Potato___Late_blight</i>, with low confidence (31 and 39 percent). The first 38-class model got both wrong.</td></tr>
+</table>
+<p>The validation accuracy of the final 48-class model was not written down at the time of training, so it is not reported here. The 38-photo test uses images from the PlantVillage validation part, so it measures lab-style images and is easier than real use. The two field photos show the benefit of adding PlantDoc, but they are too few to give a percentage. Rice, wheat and sugarcane have not been tested in the application, and sugarcane has only 80 training photos per class, so it is the weakest of the crops.</p>
+
+<h1>8. Pest and Weed Detection</h1>
+<h2>8.1 Why Object Detection</h2>
+<p>A disease photo usually shows one leaf, and one label describes it. A pest or weed photo shows a scene in which several objects may appear. The farmer needs to know what is present and where, and a count helps to judge how serious the infestation is. Detection gives all three.</p>
+<h2>8.2 Model and Training</h2>
+<p>The script <code>pest_detection/train.py</code> trains a YOLOv8 model for a chosen task. It downloads the dataset for the task with <code>kagglehub</code>, finds the images and the dataset configuration file (a YAML file that lists the image folders and class names), builds a configuration with the correct paths, starts the Ultralytics trainer, and copies the best weights to <code>weights/pest.pt</code> or <code>weights/weed.pt</code>. The class names are stored inside the weight file, so the service needs no separate class list.</p>
+<pre>python pest_detection/train.py --task pest
+python pest_detection/train.py --task weed</pre>
+<table>
+<tr><th>Option</th><th>Use</th></tr>
+<tr><td>--epochs</td><td>Number of epochs (default 30)</td></tr>
+<tr><td>--model</td><td>yolov8n.pt for speed, yolov8m.pt for accuracy</td></tr>
+<tr><td>--batch, --imgsz</td><td>Batch size and training image size</td></tr>
+<tr><td>--fraction</td><td>Use only part of the data, for example 0.3, to test the whole pipeline quickly</td></tr>
+</table>
+<h2>8.3 Inference</h2>
+<p>For a request the service loads the matching weight file once and keeps it in memory. It runs the detector at an image size of 640 with a confidence threshold of 0.25, so weak detections are dropped. For each box it returns the class name, the confidence, and the box as four fractions of the image size. The list is sorted by confidence, limited to 50 entries, and a count is added. If the weight file is missing, the service answers with status 503 and tells the user which training command to run.</p>
+<h2>8.4 Results</h2>
+<table>
+<tr><th>Measure</th><th>Pest model</th></tr>
+<tr><td>mAP50</td><td>0.78</td></tr>
+<tr><td>mAP50-95</td><td>0.46</td></tr>
+<tr><td>Precision</td><td>0.80</td></tr>
+<tr><td>Recall</td><td>0.73</td></tr>
+<tr><td>Test set</td><td>546 images of AgroPest-12, evaluated on CPU</td></tr>
+</table>
+<p>On 24 hand-picked photographs, two for each of the 12 classes, the top detection had the correct class in 17 cases. Beetles, weevils, bees, wasps and earwigs were often confused with one another, which is understandable because they have similar body shapes at low resolution.</p>
+<p>The weed model was trained on 22 classes. Its mAP50 was printed at the end of the Colab run but was not recorded, and the model has not been tested on real weed photos in this project. The report therefore makes no accuracy claim for weeds.</p>
+
+<h1>9. Backend Implementation</h1>
+<h2>9.1 Express Server</h2>
+<p>The backend is a small Node.js application in <code>backend/server.js</code>. It loads environment variables with dotenv, enables CORS, and defines a Multer upload handler with three rules: files are kept in memory, the size limit is 5 MB, and only the MIME types <code>image/jpeg</code> and <code>image/png</code> are accepted. A file that fails the filter is simply not attached to the request, and the handler then answers with status 400 and the message <i>JPEG or PNG image required</i>.</p>
+<p>One function, <code>analyze(task)</code>, builds the handler for each task, and a loop registers it for the four routes <code>/api/disease</code>, <code>/api/crop</code>, <code>/api/pest</code> and <code>/api/weed</code>. The same code therefore serves every task and every engine, and the checks (file present, engine known, task supported, engine available) are written only once.</p>
+<h2>9.2 The Engine Interface</h2>
+<p>An engine is an object with a fixed shape.</p>
+<table>
+<tr><th>Field</th><th>Meaning</th></tr>
+<tr><td>id</td><td>Unique string used in the query parameter, for example <code>local</code></td></tr>
+<tr><td>label</td><td>Name shown in the drop-down list</td></tr>
+<tr><td>offline</td><td>True if the engine works without internet</td></tr>
+<tr><td>tasks</td><td>Subset of disease, crop, pest, weed</td></tr>
+<tr><td>available()</td><td>Returns whether the engine can be used now, with a reason if not</td></tr>
+<tr><td>predict(task, file)</td><td>Returns predictions or detections in the common JSON shape, or throws an error that carries an HTTP status</td></tr>
+</table>
+<p>The registry in <code>engines/index.js</code> keeps a list of engines, finds one by id, and produces the public description returned by <code>GET /api/engines</code>. Adding a new engine means creating one file and adding it to the list. The server code and the interface do not change, because the interface reads the list of engines from the API.</p>
+<h2>9.3 Local Engine</h2>
+<p>The local engine forwards the uploaded image to the Python service. It builds a new form with a Blob from the in-memory buffer, posts it to <code>MODEL_URL/predict/&lt;task&gt;</code> (default <code>http://localhost:8000</code>), and returns the JSON. If the connection fails it throws an error with status 502 and the message <i>Model service unavailable</i>. If the service answers with an error, the status and message are passed on.</p>
+<h2>9.4 Gemini Engine (AgroScan Pro)</h2>
+<p>The Gemini engine sends the image and a task-specific prompt to the Google Generative Language API and asks for JSON only. The prompt differs by task:</p>
+<ul>
+<li><b>Disease:</b> the model plays a plant pathologist and is given the project's own class list, so its labels use the same spelling and can be translated by the interface. If no class fits, it must start the label with <i>Other:</i>.</li>
+<li><b>Crop:</b> the model is given the list of crop names taken from the class list.</li>
+<li><b>Pest and weed:</b> the model returns detections with a box in the form [ymin, xmin, ymax, xmax] on a scale of 0 to 1000. The engine converts these to fractions so that the interface can draw them in the same way as local detections.</li>
+</ul>
+<p>The API key is read from <code>GEMINI_API_KEY</code> in <code>backend/.env</code>, and the model name from <code>GEMINI_MODEL</code> (default <code>gemini-3.1-flash-lite</code>, chosen because lite models answer in 1 to 3 seconds while full models took about 30 seconds in tests). If the key is missing, <code>available()</code> returns false with the reason <i>API key not set</i>, and the interface greys the option out. The offline engine keeps working.</p>
+<p>Two points matter when the results are compared. The confidence values from Gemini are what the model says about itself and are not calibrated probabilities like the softmax values of the local model. The photo also leaves the computer when this engine is used, which the user should know.</p>
+<h2>9.5 Configuration and Secrets</h2>
+<p>The file <code>.env.example</code> shows the available settings. A user copies it to <code>.env</code> and enters a key. The <code>.gitignore</code> file excludes <code>.env</code>, <code>node_modules</code>, <code>dist</code>, virtual environments and lock files, so keys and generated files are not uploaded to the public repository. This matters because a key pushed to a public repository can be found and used by others within minutes.</p>
+
+<h1>10. Frontend Implementation</h1>
+<h2>10.1 Technology</h2>
+<p>The interface is a single-page application written in React 18 and built with Vite. Tailwind CSS 4 provides utility classes for layout and colour. Framer Motion supplies the animated tab pill, the page transitions and the growing confidence bars. Lucide supplies the icons. The visual style is dark with a glowing accent colour and glass-like panels.</p>
+<h2>10.2 Component Structure</h2>
+<table>
+<tr><th>Component</th><th>File</th><th>Role</th></tr>
+<tr><td>App and Shell</td><td>App.jsx</td><td>Providers, header, tab bar and the active tab</td></tr>
+<tr><td>Analyzer</td><td>App.jsx</td><td>Upload, preview, request, results and overlay boxes</td></tr>
+<tr><td>PestWeed</td><td>App.jsx</td><td>Switch between pest and weed in one tab</td></tr>
+<tr><td>EngineSelect, useEngines</td><td>engines/</td><td>Load the engine list and show the drop-down</td></tr>
+<tr><td>I18nProvider, useI18n</td><td>i18n/</td><td>Current language and the translation functions</td></tr>
+<tr><td>ThemeSwitch</td><td>theme/</td><td>Colour dots and saved theme</td></tr>
+<tr><td>LocationProvider</td><td>weather/</td><td>Chosen location and place name</td></tr>
+<tr><td>Weather, WeatherHint</td><td>weather/</td><td>Forecast tab and the note under a disease result</td></tr>
+</table>
+<h2>10.3 The Analyzer Component</h2>
+<p>The Analyzer holds the state of one analysis: the chosen file, its preview address, the loading flag, the result, any error, the drag state and the selected engine. When the user picks a file, the component checks the type and size again on the client so that an error appears at once without a network call. The preview is created with <code>URL.createObjectURL</code>, and the old address is released with <code>revokeObjectURL</code> so that memory is not leaked when the user picks another file.</p>
+<p>On <i>Analyze</i> the component posts the file as a form to the endpoint with the chosen engine. The result is either a list of predictions or a list of detections. A prediction is drawn as a name, a percentage and a bar. A detection also has a box, and the component draws it as an absolutely positioned rectangle on top of the image, with its left, top, width and height set as percentages from the returned fractions. A scanning line animation runs while the request is in progress, so the user knows the system is working.</p>
+<h2>10.4 Languages</h2>
+<p>The interface supports English, Marathi and Hindi. All text sits in <code>translations.js</code>. A value is either a string or a function that builds a string, which allows messages with numbers inside. The hook <code>t(key)</code> returns interface text, and the hook <code>tl(label)</code> translates a class label from the model, such as <code>Tomato___Late_blight</code>, into the selected language. A label that is not listed stays in English, which is the case for most weed names and for free names returned by the online engine. The selected language is saved in <code>localStorage</code>. The Marathi and Hindi wording was prepared with the help of an AI assistant and should be reviewed by a native speaker and an agronomist before real use.</p>
+<h2>10.5 Colour Themes</h2>
+<p>Seven themes are defined in <code>themes.js</code>: Neon Green, Ocean Blue, Royal Purple, Sunset Orange, Rose Pink, Golden Field and Deep Teal. Each sets an accent colour, a second glow colour, the page background and the surface colour. The values are applied through CSS variables, and a matching <code>[data-theme]</code> block in <code>index.css</code> makes the whole look change at once. All themes are dark, and a light theme is listed as future work.</p>
+<h2>10.6 Responsive Layout</h2>
+<p>The page is limited to a readable width and centred. Tabs wrap on narrow screens, buttons have large touch areas, and the image preview is limited in height so that the buttons stay visible. The upload area accepts both a click and a drag and drop.</p>
+<h2>10.7 Build and Development</h2>
+<p>During development <code>npm run dev</code> starts the Vite server on port 5173 and proxies <code>/api</code> to port 5000. For a production build, <code>npm run build</code> writes optimised static files to <code>dist</code>, which any web server can host. The production server must then forward <code>/api</code> to the backend.</p>
+
+<h1>11. Weather and Advisory Module</h1>
+<h2>11.1 Purpose</h2>
+<p>A diagnosis is only useful if the farmer can act on it. Spraying before rain wastes chemical, and spraying in strong wind drifts it away from the crop. Warm and humid weather favours fungal infection, so the same disease photo carries a different risk in different weather. The weather tab and the note under a disease result tie the diagnosis to the local forecast.</p>
+<h2>11.2 Data Sources</h2>
+<table>
+<tr><th>Service</th><th>Use</th><th>Key needed</th></tr>
+<tr><td>Open-Meteo forecast</td><td>Current weather, hourly and daily forecast for seven days, including evapotranspiration and soil moisture</td><td>No</td></tr>
+<tr><td>Open-Meteo geocoding</td><td>Search a village or city by name</td><td>No</td></tr>
+<tr><td>BigDataCloud reverse geocoding</td><td>Turn coordinates from the browser into a place name</td><td>No</td></tr>
+</table>
+<p>The browser calls these services directly, so an internet connection is needed for the weather tab only. Forecasts are cached in memory for ten minutes for each location rounded to two decimals, which reduces repeated requests when the user switches tabs.</p>
+<h2>11.3 Choosing a Location</h2>
+<p>The button <i>Use my location</i> asks the browser for permission. If the user refuses, or the browser has no location support, the user can type a place name and pick a result from the search list. The chosen coordinates are saved only in the browser (<code>localStorage</code>) and are not sent to the AgroScan backend. Place names in Marathi come from the Hindi lookup because the service has no Marathi data, so the spelling of some names can differ from common Marathi usage.</p>
+<h2>11.4 Advice Rules</h2>
+<p>The function <code>buildAdvice</code> in <code>weather/api.js</code> converts the forecast into short advice using fixed thresholds.</p>
+<table>
+<tr><th>Advice</th><th>Rule</th></tr>
+<tr><td>Spray</td><td>Not advised if today's wind is above 15 km/h, the rain chance is 50 percent or more, or the expected rain is 2 mm or more.</td></tr>
+<tr><td>Irrigation</td><td>Skip if the next three days bring 10 mm of rain or more. Likely needed if the rain is less than half of the three-day evapotranspiration.</td></tr>
+<tr><td>Fungal disease risk</td><td>Count the hours in the next 72 hours with humidity of 85 percent or more and a temperature between 10 and 30 degrees C. 24 hours or more is high risk, 10 hours or more is medium.</td></tr>
+<tr><td>Heat warning</td><td>Maximum temperature of 38 degrees C or more.</td></tr>
+<tr><td>Cold warning</td><td>Minimum temperature of 8 degrees C or less.</td></tr>
+</table>
+<p>These thresholds are rough guides. They were not tested against field data and should be adjusted with advice from local agricultural officers.</p>
+<h2>11.5 Link to the Disease Result</h2>
+<p>When a disease result is not <i>healthy</i> and a location is set, the Disease tab shows a short note with the rain chance for the next three days and the fungal risk level. A farmer who sees late blight and a high fungal risk understands that the problem is likely to spread quickly and can act sooner.</p>
+
+<h1>12. Installation and Deployment</h1>
+<h2>12.1 Project Structure</h2>
+<pre>
+cropDetection/
+  frontend/            React + Vite + Tailwind CSS + Framer Motion
+    src/engines        engine drop-down
+    src/i18n           translations (EN, MR, HI)
+    src/theme          colour themes
+    src/weather        weather tab and advice rules
+  backend/             Express API
+    engines/           local.js, gemini.js, index.js, errors.js
+    server.js
+    .env.example
+  model/
+    api.py             FastAPI inference service
+    download_data.py   dataset download and merge
+    requirements.txt
+    disease/           train.py, weights/
+    pest_detection/    train.py, weights/
+  help/                README and run guide
+  test_images/         sample photos used for testing
+</pre>
+<h2>12.2 Prerequisites</h2>
+<p>Git, Node.js 18 or later and Python 3.12 must be installed. On Windows the Python installer must have the option <i>Add python.exe to PATH</i> ticked. PyTorch may not support the newest Python versions, so version 3.12 is recommended.</p>
+<h2>12.3 Starting the Services</h2>
+<p>Three terminals are used, started in this order.</p>
+<p><b>Model service</b></p>
+<pre>cd model
+py -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn api:app --port 8000</pre>
+<p><b>Backend</b></p>
+<pre>cd backend
+npm install
+npm start</pre>
+<p><b>Frontend</b></p>
+<pre>cd frontend
+npm install
+npm run dev</pre>
+<p>The user then opens <code>http://localhost:5173</code>. To use the online engine, <code>.env.example</code> is copied to <code>.env</code> in the backend folder, a free key from Google AI Studio is pasted after <code>GEMINI_API_KEY=</code>, and the backend is restarted.</p>
+<h2>12.4 Version Control</h2>
+<p>The project is kept in a Git repository on GitHub. The <code>.gitignore</code> excludes datasets, large weights, virtual environments, <code>node_modules</code>, build output, secrets and package lock files. The disease weights were added by force so that a clone works at once, while the pest and weed weights (about 21 MB each) need to be added the same way or copied by hand. Without them the Pest and Weed tab shows <i>model not trained yet</i>.</p>
+<h2>12.5 Troubleshooting</h2>
+<table>
+<tr><th>Problem</th><th>Cause and fix</th></tr>
+<tr><td>Disease model not trained yet</td><td>model.pt and classes.json are missing from model/disease/weights.</td></tr>
+<tr><td>Model service unavailable</td><td>The Python service is not running on port 8000.</td></tr>
+<tr><td>torch.cuda.is_available() is False on Colab</td><td>Set the runtime type to T4 GPU and run again.</td></tr>
+<tr><td>python or pip not recognised on Windows</td><td>Use the py launcher, or add Python to PATH.</td></tr>
+<tr><td>API key not set</td><td>Create backend/.env from the example file and restart the backend.</td></tr>
+<tr><td>Poor results on field photos</td><td>The model is stronger on lab-style images. Use clear photos of one leaf.</td></tr>
+</table>
+
+<h1>13. Testing and Results</h1>
+<h2>13.1 Testing Approach</h2>
+<p>Testing combined measurements on held-out data and manual tests of the whole application. Held-out data gives numbers that can be compared between models. Manual tests check that the parts work together and that errors are handled.</p>
+<h2>13.2 Model Evaluation</h2>
+<table>
+<tr><th>Model</th><th>Test</th><th>Result</th></tr>
+<tr><td>ResNet18, 38 classes</td><td>Validation accuracy during training</td><td>0.98</td></tr>
+<tr><td>ResNet18, 48 classes</td><td>38 sample photos, one per class</td><td>37 of 38 correct</td></tr>
+<tr><td>Crop type</td><td>The same 38 photos</td><td>37 of 38 correct</td></tr>
+<tr><td>ResNet18, 48 classes</td><td>Two real potato late blight photos</td><td>2 of 2 correct, low confidence (31 and 39 percent)</td></tr>
+<tr><td>YOLOv8 pest</td><td>546 test images</td><td>mAP50 0.78, precision 0.80, recall 0.73</td></tr>
+<tr><td>YOLOv8 pest</td><td>24 hand-picked photos, 2 per class</td><td>17 of 24 top detections correct</td></tr>
+<tr><td>YOLOv8 weed</td><td>Not evaluated here</td><td>mAP50 not recorded</td></tr>
+</table>
+<h2>13.3 Functional Test Cases</h2>
+<table>
+<tr><th>No.</th><th>Test</th><th>Expected result</th><th>Status</th></tr>
+<tr><td>1</td><td>Upload a JPEG leaf photo and press Analyze</td><td>Top three diseases with bars</td><td>To verify</td></tr>
+<tr><td>2</td><td>Upload a GIF or PDF</td><td>Message that only JPEG or PNG is allowed</td><td>To verify</td></tr>
+<tr><td>3</td><td>Upload an image larger than 5 MB</td><td>Message about the size limit</td><td>To verify</td></tr>
+<tr><td>4</td><td>Stop the model service and analyze</td><td>Message that the model service is unavailable</td><td>To verify</td></tr>
+<tr><td>5</td><td>Remove model.pt and analyze</td><td>Message that the model is not trained</td><td>To verify</td></tr>
+<tr><td>6</td><td>Select AgroScan Pro without a key</td><td>Option disabled with reason</td><td>To verify</td></tr>
+<tr><td>7</td><td>Analyze a pest photo</td><td>Boxes drawn on the image with labels</td><td>To verify</td></tr>
+<tr><td>8</td><td>Switch language to Marathi and Hindi</td><td>All interface text and known labels change, choice kept after reload</td><td>To verify</td></tr>
+<tr><td>9</td><td>Switch theme</td><td>Colours change and are kept after reload</td><td>To verify</td></tr>
+<tr><td>10</td><td>Refuse location permission, then search a city</td><td>Weather loads for the searched city</td><td>To verify</td></tr>
+<tr><td>11</td><td>Diseased result with a location set</td><td>Rain and fungal risk note appears</td><td>To verify</td></tr>
+</table>
+<p>The table lists the intended behaviour of each case. These cases were not recorded as a formal test run, so the status column must be filled in after the cases are repeated on the final build and before the report is submitted.</p>
+<h2>13.4 Online Engine Check</h2>
+<p>The online engine returned results for disease, crop and pest on sample photos. The weed task returned a valid empty answer on a potato leaf photo that has no weeds. It has not been tested on a real weed photo.</p>
+<h2>13.5 Discussion</h2>
+<p>The disease and crop models work very well on lab-style images, which is expected because the training data has many of them. The main weakness is real field photos. The potato late blight photos were classified correctly but with low confidence, which means the model is unsure when the background, light and angle differ from the lab images. The first model without PlantDoc data got both wrong, so the added field data helped, but the number of photos is too small to give a percentage.</p>
+<p>The pest model separates insects with a clear shape (caterpillars, snails, slugs, earthworms) better than insects with similar bodies (beetles, weevils, wasps, bees). A higher resolution, a larger YOLO variant or more images of the confused classes would probably help.</p>
+
+<h1>14. Limitations</h1>
+<ul>
+<li><b>Lab versus field images.</b> Most disease training images are taken in lab conditions. Accuracy on real photos with soil, shadows, several leaves and blur is lower.</li>
+<li><b>Limited crops.</b> The model knows 17 crops. Cotton, pulses, onion, chilli, banana, mango and many other crops are missing.</li>
+<li><b>Small data for Indian crops.</b> Sugarcane has only 80 training photos per class, and rice and wheat were not tested in the application.</li>
+<li><b>Pest data is general.</b> The pest classes are general insects such as ants and earthworms, and not the usual pests of a single crop. Some of these insects are harmless or useful.</li>
+<li><b>Weed data is regional.</b> The weed model was trained on cotton fields in Pakistan and has not been evaluated.</li>
+<li><b>No treatment advice.</b> The system names the problem but does not recommend a medicine or dose, because that advice needs expert and legal review.</li>
+<li><b>Single image, single leaf.</b> The model does not combine several photos of the same plant and cannot judge the severity or stage of a disease.</li>
+<li><b>Translations.</b> The Marathi and Hindi text has not been reviewed by an expert. Some names stay in English.</li>
+<li><b>Advice thresholds.</b> The weather rules are simple and not validated in field trials.</li>
+<li><b>Online engine.</b> Gemini confidence values are not calibrated, free keys have rate limits, and the photo is sent to a third party.</li>
+<li><b>No user accounts or history.</b> Results are not stored, so a farmer cannot compare photos over time.</li>
+</ul>
+
+<h1>15. Future Scope</h1>
+<ol>
+<li><b>More crops and field photos.</b> Add cotton, chilli, onion, pulses and fruit crops, and collect field photos from nearby farms with the help of agricultural experts for labelling.</li>
+<li><b>Pest data closer to farms.</b> Use a dataset such as IP102, with 102 pest classes, and a potato-field weed dataset from Punjab, and map pests to the crops they damage.</li>
+<li><b>Treatment guidance.</b> After expert review, link each disease to approved treatment steps and organic options in all three languages.</li>
+<li><b>Mobile application and offline use.</b> Wrap the interface as a progressive web app, and export the models to ONNX or TensorFlow Lite so that analysis runs on the phone without a server.</li>
+<li><b>Calibration and uncertainty.</b> Calibrate the softmax confidence, and show a message such as <i>unsure, please take another photo</i> when the top score is low.</li>
+<li><b>Explainability.</b> Show a heat map (for example Grad-CAM) on the leaf, so the farmer sees which region led to the diagnosis.</li>
+<li><b>Voice input and output.</b> Read results aloud in Marathi and Hindi for farmers who do not read easily.</li>
+<li><b>History and alerts.</b> Store results per field with a login, and send alerts when the weather suggests a high risk for a crop that had a disease earlier.</li>
+<li><b>Light theme and accessibility review.</b> Add a light theme for strong sunlight and test contrast and screen-reader support.</li>
+<li><b>Field trial.</b> Test the system with real farmers, record accuracy against expert opinion and collect feedback on language and ease of use.</li>
+</ol>
+
+<h1>16. Conclusion</h1>
+<p>This project built AgroScan AI, a web application that identifies crop diseases, crop types, pests and weeds from a photograph, shows weather-based advice, and works in English, Marathi and Hindi. Transfer learning on ResNet18 gave a disease classifier that scored 0.98 validation accuracy on 38 classes and identified 37 of 38 sample photos correctly after the data were merged into 48 classes. A YOLOv8 pest detector reached an mAP50 of 0.78. The layered design, with a React interface, an Express backend with interchangeable engines and a FastAPI model service, keeps each part simple and replaceable.</p>
+<p>The project also showed the limits of the approach. Models trained on clean lab images lose confidence on field photos, public pest and weed datasets do not match the crops of one region, and advice on treatment needs expert review. These limits point to clear next steps: more field photos, regional pest data, expert-reviewed guidance and an offline mobile version.</p>
+<p>The work met its objectives of building a multi-task image analysis tool that a user can run on one computer, with a documented setup so that it can be reproduced. With more field data and expert review it can grow into a practical aid for farmers.</p>
+
+<h1 style="page-break-before:always">References</h1>
+<ol>
+<li>Mohanty, S. P., Hughes, D. P. and Salathe, M. (2016). Using Deep Learning for Image-Based Plant Disease Detection. <i>Frontiers in Plant Science</i>, 7, 1419.</li>
+<li>Hughes, D. P. and Salathe, M. (2015). An open access repository of images on plant health to enable the development of mobile disease diagnostics. arXiv:1511.08060 (PlantVillage dataset).</li>
+<li>Singh, D., Jain, N., Jain, P., Kayal, P., Kumawat, S. and Batra, N. (2020). PlantDoc: A Dataset for Visual Plant Disease Detection. <i>Proceedings of the ACM India Joint International Conference on Data Science and Management of Data</i>.</li>
+<li>He, K., Zhang, X., Ren, S. and Sun, J. (2016). Deep Residual Learning for Image Recognition. <i>IEEE Conference on Computer Vision and Pattern Recognition</i>.</li>
+<li>Redmon, J., Divvala, S., Girshick, R. and Farhadi, A. (2016). You Only Look Once: Unified, Real-Time Object Detection. <i>IEEE Conference on Computer Vision and Pattern Recognition</i>.</li>
+<li>Deng, J., Dong, W., Socher, R., Li, L.-J., Li, K. and Fei-Fei, L. (2009). ImageNet: A Large-Scale Hierarchical Image Database. <i>IEEE Conference on Computer Vision and Pattern Recognition</i>.</li>
+<li>Kingma, D. P. and Ba, J. (2015). Adam: A Method for Stochastic Optimization. <i>International Conference on Learning Representations</i>.</li>
+<li>Paszke, A. et al. (2019). PyTorch: An Imperative Style, High-Performance Deep Learning Library. <i>Advances in Neural Information Processing Systems</i>, 32.</li>
+<li>Jocher, G., Chaurasia, A. and Qiu, J. Ultralytics YOLOv8. https://github.com/ultralytics/ultralytics</li>
+<li>FastAPI documentation. https://fastapi.tiangolo.com</li>
+<li>React documentation. https://react.dev</li>
+<li>Express documentation. https://expressjs.com</li>
+<li>Open-Meteo weather API documentation. https://open-meteo.com</li>
+<li>Google AI Studio and Gemini API documentation. https://ai.google.dev</li>
+<li>Kaggle datasets used: vipoooool/new-plant-diseases-dataset, kamal01/top-agriculture-crop-disease, nirmalsankalana/plantdoc-dataset, rupankarmajumdar/crop-pests-dataset, engineernuman/pakistani-cotton-weed-detection-dataset. https://www.kaggle.com</li>
+</ol>
+
+<h1>Appendix A. Glossary</h1>
+<table>
+<tr><th>Term</th><th>Meaning</th></tr>
+<tr><td>CNN</td><td>Convolutional neural network, a network that learns image filters.</td></tr>
+<tr><td>Transfer learning</td><td>Starting from a network trained on a large dataset and fine-tuning it on a new task.</td></tr>
+<tr><td>Epoch</td><td>One full pass through the training data.</td></tr>
+<tr><td>Softmax</td><td>A function that turns class scores into probabilities that sum to one.</td></tr>
+<tr><td>Augmentation</td><td>Random changes to training images to add variety.</td></tr>
+<tr><td>mAP50</td><td>Mean average precision when a detection counts as correct at 50 percent box overlap.</td></tr>
+<tr><td>REST API</td><td>A web interface where each address and HTTP method performs one action.</td></tr>
+<tr><td>CORS</td><td>Browser rule about which sites may call an API; the backend enables it.</td></tr>
+<tr><td>Evapotranspiration</td><td>Water lost from soil and plants to the air, used to judge irrigation need.</td></tr>
+</table>
+
+<h1>Appendix B. Sample API Responses</h1>
+<p><b>Disease (POST /api/disease)</b></p>
+<pre>{
+  "engine": "local",
+  "predictions": [
+    { "label": "Potato___Late_blight", "confidence": 0.39 },
+    { "label": "Potato___Early_blight", "confidence": 0.21 },
+    { "label": "Tomato___Late_blight", "confidence": 0.12 }
+  ]
+}</pre>
+<p><b>Pest (POST /api/pest)</b></p>
+<pre>{
+  "engine": "local",
+  "detections": [
+    { "label": "caterpillars", "confidence": 0.84,
+      "box": [0.21, 0.35, 0.58, 0.72] }
+  ],
+  "count": 1
+}</pre>
+<p>The values above only show the format and are not measured results.</p>
+
+<h1>Appendix C. Main Training Code</h1>
+<p>The core of <code>model/disease/train.py</code> is shown below.</p>
+<pre>model = models.resnet18(weights=models.ResNet18_Weights.DEFAULT)
+model.fc = nn.Linear(model.fc.in_features, len(train_ds.classes))
+model.to(device)
+loss_fn = nn.CrossEntropyLoss()
+opt = torch.optim.Adam(model.parameters(), lr=args.lr)
+
+for epoch in range(args.epochs):
+    model.train()
+    for x, y in train_dl:
+        x, y = x.to(device), y.to(device)
+        opt.zero_grad()
+        loss_fn(model(x), y).backward()
+        opt.step()
+    model.eval()
+    correct = 0
+    with torch.no_grad():
+        for x, y in val_dl:
+            x, y = x.to(device), y.to(device)
+            correct += (model(x).argmax(1) == y).sum().item()
+    acc = correct / len(val_ds)
+    if acc &gt; best:
+        best = acc
+        torch.save(model.state_dict(), OUT / "model.pt")</pre>
+
+</body></html>

@@ -1,0 +1,117 @@
+﻿<h1 class="front">Abstract</h1>
+<p>Crop diseases, insect pests and weeds reduce the yield and quality of food crops every season. A farmer usually notices the damage only after it has spread, and the nearest expert may be many kilometres away. This project, named <b>AgroScan AI</b>, is a web application that lets a user upload a photograph of a crop leaf or a field and receive an automatic analysis within a few seconds.</p>
+<p>The system performs four tasks: leaf disease identification, crop type identification, pest detection and weed detection. Disease identification uses a ResNet18 convolutional neural network, pretrained on ImageNet and fine-tuned by transfer learning on a merged dataset of 48 classes. The data come from PlantVillage, an Indian crop-disease dataset (rice, wheat and sugarcane) and PlantDoc, which contains real field photographs. The crop type is derived from the same model by adding up the probabilities of all classes that belong to one crop, so no second network is needed. Pests and weeds are located with two separate YOLOv8 object detectors that draw bounding boxes on the image.</p>
+<p>The application has three layers. A React web interface runs in the browser. A Node.js and Express backend validates uploads and routes each request to an analysis engine. A Python FastAPI service loads the trained PyTorch and YOLO models and returns predictions. A second, online engine based on Google Gemini can be selected from the same interface when an API key is available. The interface is available in English, Marathi and Hindi, offers seven colour themes, and includes a weather tab that gives a seven-day forecast and simple farm advice (spraying, irrigation and fungal-risk hints) from free public weather data.</p>
+<p>The first 38-class disease model reached a validation accuracy of 0.98. The pest detector reached an mAP50 of 0.78 on its test split. On 38 sample leaf photographs the final disease model identified 37 correctly. The report describes the design, the datasets, the training method, the implementation, the test results and the limits of the system, and lists the work that would make it more useful to farmers.</p>
+<p><b>Keywords:</b> crop disease detection, deep learning, transfer learning, ResNet18, YOLOv8, FastAPI, React, precision agriculture.</p>
+
+<h1 class="front">Index</h1>
+<p>[[TOC]]</p>
+
+<h1>1. Introduction</h1>
+<h2>1.1 Background</h2>
+<p>Agriculture supports a large part of the Indian population and is the main source of income in many rural districts. The yield of a field depends on soil, water, seed and weather, but it also depends on how early a problem is noticed. Fungal, bacterial and viral diseases spread from plant to plant. Insects feed on leaves and fruit. Weeds compete with the crop for water, light and nutrients. If any of these is found late, the farmer loses part of the harvest or spends more on chemicals than necessary.</p>
+<p>Traditionally a farmer identifies a problem by experience or by showing a sample to an agricultural officer or a shop that sells pesticides. This works, but it depends on the availability of a knowledgeable person, and different people may give different advice for the same symptom. Many diseases look alike in the early stage. A yellow spot on a tomato leaf may be an early fungal infection, a nutrient shortage or a virus. Wrong identification leads to the wrong spray, which costs money and may harm the soil and the farmer's health.</p>
+<p>Smartphones have reached most villages. A phone camera can capture a leaf in good detail, and a phone can connect to a web application. Advances in deep learning over the last decade have made it possible for a computer to classify images with accuracy close to, and sometimes better than, a trained person on well-defined tasks. Combining these two facts gives the idea behind this project: a farmer photographs the problem, uploads the photo, and the system names the likely disease, pest or weed.</p>
+<h2>1.2 Motivation</h2>
+<p>The project was motivated by three observations. First, the need for early and cheap diagnosis is real and common to every crop. Second, public datasets of labelled leaf images now exist, and free cloud GPUs such as Google Colab make training a model possible without buying hardware. Third, most existing apps handle only one task, usually disease classification, and are available only in English. A farmer also needs to know whether the weather allows spraying, so a single tool that combines image analysis, local language and weather information is more useful than separate tools.</p>
+<h2>1.3 Overview of the Proposed System</h2>
+<p>AgroScan AI is a three-tier web application. The user opens the web page, chooses a task (disease, crop type, pest or weed, or weather), uploads a JPEG or PNG image of up to 5 MB, and presses <i>Analyze</i>. The page shows the top predictions with confidence bars. For pests and weeds it also draws boxes on the image. If the leaf is diseased, the page adds a short note about rain and fungal risk for the next three days at the chosen location.</p>
+<p>The system supports two analysis engines. <b>AgroScan</b> is the project's own set of trained models. It runs on the local computer and works without internet. <b>AgroScan Pro</b> sends the photo to Google Gemini and works for all four tasks, but needs internet and an API key. The user selects the engine from a drop-down list above the upload box.</p>
+<h2>1.4 Scope of the Project</h2>
+<p>The project covers the following:</p>
+<ul>
+<li>Training of an image classifier for 48 leaf classes, covering 17 crops and their common diseases.</li>
+<li>Derivation of the crop type from the same classifier.</li>
+<li>Training of two YOLOv8 detectors, one for 12 pest classes and one for 22 weed classes.</li>
+<li>A REST API and a model service that expose these models.</li>
+<li>A multilingual web interface with weather information and simple advice.</li>
+</ul>
+<p>The project does not cover treatment recommendations for a specific disease, identification of nutrient deficiency, drone or satellite imagery, a mobile application, or user accounts and history. These are listed under future scope in Chapter 15.</p>
+<h2>1.5 Organisation of the Report</h2>
+<p>Chapter 2 reviews the background and related work. Chapter 3 states the problem and the objectives. Chapter 4 lists the requirements. Chapter 5 presents the system architecture and design. Chapter 6 describes the datasets, Chapter 7 the disease and crop models, and Chapter 8 the pest and weed detectors. Chapters 9 to 11 describe the backend, the frontend and the weather module. Chapter 12 covers setup and deployment. Chapter 13 reports test results. Chapter 14 discusses limitations, Chapter 15 future scope, and Chapter 16 concludes. References and appendices follow.</p>
+
+<h1>2. Literature Review and Background</h1>
+<h2>2.1 Image-based Plant Disease Detection</h2>
+<p>Early work on automatic plant disease detection used hand-designed features. Researchers segmented the diseased region of a leaf, then computed colour histograms, texture measures such as the grey-level co-occurrence matrix, and shape descriptors. A classifier such as a support vector machine or k-nearest neighbours was trained on these features. These systems worked on a few diseases under controlled lighting, but the features had to be redesigned for each crop and each camera, and accuracy fell sharply on new photos.</p>
+<p>Deep convolutional neural networks changed this. Instead of designed features, the network learns filters from the data. Early layers respond to edges and colours, middle layers to textures and spots, and later layers to whole disease patterns. Mohanty, Hughes and Salathe (2016) trained deep networks on the PlantVillage dataset and reported accuracy above 99 percent on held-out lab images, but they also showed that accuracy dropped to about 31 percent when the same model was tested on images taken under different conditions. This gap between lab images and field images is still the main difficulty in this area and is one reason this project adds the PlantDoc field dataset.</p>
+<h2>2.2 Convolutional Neural Networks</h2>
+<p>A convolutional neural network (CNN) processes an image through a stack of layers. A convolution layer slides a small filter over the image and records how strongly each region matches the filter. A non-linear activation function, usually ReLU, keeps positive responses. A pooling or strided layer reduces the size of the feature map. After many such layers a final fully connected layer converts the features into one score per class, and a softmax function turns the scores into probabilities that add up to one.</p>
+<p>Training adjusts the filter values to reduce a loss function. For classification the usual loss is cross-entropy, which is small when the probability given to the correct class is high. The adjustment uses back-propagation to compute gradients and an optimiser such as Adam to apply them.</p>
+<h2>2.3 Residual Networks</h2>
+<p>Making a network deeper usually helps, but very deep plain networks are hard to train because gradients become small as they travel back through many layers. He et al. (2016) introduced the residual network (ResNet). Each block adds a shortcut connection that passes its input forward and adds it to the block's output. The block therefore learns a correction to its input, not a full transformation, and gradients can flow through the shortcut. ResNet18 has 18 weighted layers and about 11 million parameters. It is small enough to train on a free GPU in minutes and to run on a laptop CPU for single images, and it is still accurate. This balance is why it was chosen.</p>
+<h2>2.4 Transfer Learning</h2>
+<p>Training a deep network from random values needs a very large dataset. Transfer learning avoids this. A network first trained on ImageNet, a collection of over a million photos in 1,000 classes, has already learned general visual features. For a new task the last layer is replaced to match the new classes, and the whole network is trained for a few epochs on the new data at a modest learning rate. The early filters need little change, so training is fast and works with fewer images. This project uses the ImageNet weights supplied with torchvision.</p>
+<h2>2.5 Object Detection and YOLO</h2>
+<p>Classification says what is in an image. Detection says what and where. A detector outputs a list of boxes, each with a class label and a confidence score. The YOLO (You Only Look Once) family, introduced by Redmon et al. (2016), predicts boxes and classes for the whole image in a single forward pass, which makes it fast. YOLOv8, released by Ultralytics, uses an anchor-free head and provides small to large variants. This project uses it for pests and weeds because a field photo may contain several objects of different kinds, and the farmer needs to see where each one is.</p>
+<p>Detectors are evaluated with mean average precision. The value mAP50 counts a detection as correct when its box overlaps the true box by at least 50 percent (intersection over union), and averages the precision over all classes. The stricter mAP50-95 averages over overlap thresholds from 50 to 95 percent.</p>
+<h2>2.6 Existing Tools</h2>
+<table>
+<tr><th>Tool type</th><th>Typical strength</th><th>Typical limit</th></tr>
+<tr><td>Single-purpose disease apps</td><td>Accurate on supported crops</td><td>One task only, mostly English</td></tr>
+<tr><td>General image-labelling services</td><td>Broad knowledge</td><td>Not tuned for crops, need internet, may cost money</td></tr>
+<tr><td>Printed guides and helplines</td><td>Expert advice</td><td>Slow, depends on the expert being available</td></tr>
+<tr><td>Weather apps</td><td>Good forecasts</td><td>No link to crop disease or spraying decisions</td></tr>
+</table>
+<p>AgroScan AI tries to cover the gap by joining several tasks, three languages and weather advice in one interface, with an offline option.</p>
+
+<h1>3. Problem Statement and Objectives</h1>
+<h2>3.1 Problem Statement</h2>
+<p>Farmers need a quick, low-cost and understandable way to identify crop diseases, pests and weeds from a photograph, in their own language, and to know whether the weather allows them to act. Existing tools either solve only one part of this, are available only in English, or need a constant internet connection.</p>
+<h2>3.2 Objectives</h2>
+<ol>
+<li>To build an image classifier that identifies the disease, or a healthy state, of a leaf for many crops, including rice, wheat and sugarcane.</li>
+<li>To identify the crop type from a photo without training a separate model.</li>
+<li>To detect and locate pests and weeds in field photographs with bounding boxes.</li>
+<li>To offer a web interface in English, Marathi and Hindi that works on a phone browser and on a computer.</li>
+<li>To give a weather forecast and simple farm advice for the chosen location, using free data sources.</li>
+<li>To keep the design modular so that a new analysis engine or a new language can be added with little change.</li>
+<li>To make the whole system run offline on one computer, with an optional online engine for comparison.</li>
+</ol>
+<h2>3.3 Expected Outcome</h2>
+<p>A working application in which a user uploads a leaf photo and sees the top three disease predictions with percentages, uploads a field photo and sees pests or weeds marked with boxes, and opens the weather tab to see the forecast and advice. The trained models, the code and a setup guide are stored in a Git repository so that the project can be reproduced on another computer.</p>
+
+<h1>4. Requirements Analysis</h1>
+<h2>4.1 Functional Requirements</h2>
+<table>
+<tr><th>ID</th><th>Requirement</th></tr>
+<tr><td>F1</td><td>The user can upload a JPEG or PNG image by clicking or by drag and drop.</td></tr>
+<tr><td>F2</td><td>The system rejects files that are not JPEG or PNG, or are larger than 5 MB, and shows a message.</td></tr>
+<tr><td>F3</td><td>The system returns the top three disease predictions with confidence values.</td></tr>
+<tr><td>F4</td><td>The system returns the top three crop types with confidence values.</td></tr>
+<tr><td>F5</td><td>The system returns pest and weed detections with labels, confidence values and bounding boxes, and draws them over the image.</td></tr>
+<tr><td>F6</td><td>The user can choose between the offline AgroScan engine and the online AgroScan Pro engine.</td></tr>
+<tr><td>F7</td><td>The user can switch the language between English, Marathi and Hindi, and the choice is remembered.</td></tr>
+<tr><td>F8</td><td>The user can switch between seven colour themes, and the choice is remembered.</td></tr>
+<tr><td>F9</td><td>The user can set a location by browser permission or by searching a place name, and then see current weather and a seven-day forecast.</td></tr>
+<tr><td>F10</td><td>The system shows farm advice (spray, irrigation, fungal risk, heat and cold warnings) from the forecast.</td></tr>
+<tr><td>F11</td><td>After a disease result that is not healthy, the system shows the rain chance and fungal risk for the next three days.</td></tr>
+</table>
+<h2>4.2 Non-functional Requirements</h2>
+<ul>
+<li><b>Performance:</b> a local prediction on a laptop CPU should finish in a few seconds. The online engine depends on the network.</li>
+<li><b>Usability:</b> the page must be usable on a phone screen, with large touch targets and short messages.</li>
+<li><b>Reliability:</b> failures such as a stopped model service, a missing API key or a rate limit must produce a clear message, not a blank page.</li>
+<li><b>Security:</b> uploaded files are limited by type and size, kept in memory and not written to disk, and API keys are kept in an environment file that is excluded from Git.</li>
+<li><b>Maintainability:</b> each engine, each language and each theme lives in its own file or entry.</li>
+<li><b>Portability:</b> the system runs on Windows, and on Linux or macOS with the same commands apart from the shell syntax.</li>
+</ul>
+<h2>4.3 Software Requirements</h2>
+<table>
+<tr><th>Component</th><th>Technology</th></tr>
+<tr><td>Model training</td><td>Python 3.12, PyTorch, torchvision, Ultralytics YOLOv8, kagglehub, Google Colab (T4 GPU)</td></tr>
+<tr><td>Model service</td><td>FastAPI, Uvicorn, Pillow, python-multipart</td></tr>
+<tr><td>Backend</td><td>Node.js 18 or later, Express 4, Multer, CORS, dotenv</td></tr>
+<tr><td>Frontend</td><td>React 18, Vite 5, Tailwind CSS 4, Framer Motion, Lucide icons</td></tr>
+<tr><td>Version control</td><td>Git and GitHub</td></tr>
+<tr><td>External services</td><td>Open-Meteo (forecast and place search), BigDataCloud (reverse lookup), Google Gemini API (optional)</td></tr>
+</table>
+<h2>4.4 Hardware Requirements</h2>
+<table>
+<tr><th>Purpose</th><th>Minimum</th></tr>
+<tr><td>Running the application</td><td>A computer with 8 GB RAM and a modern CPU. A GPU is not needed.</td></tr>
+<tr><td>Training</td><td>A free Google Colab session with a T4 GPU. Training the disease model on a laptop CPU takes hours.</td></tr>
+<tr><td>Disk space</td><td>About 8 GB for the datasets when training. Less than 1 GB to run the application with trained weights.</td></tr>
+<tr><td>Client device</td><td>Any phone or computer with a current web browser.</td></tr>
+</table>
+

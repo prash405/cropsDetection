@@ -1,0 +1,182 @@
+﻿<h1>5. System Architecture and Design</h1>
+<h2>5.1 Architecture Overview</h2>
+<p>The system has three runtime parts that talk to each other over HTTP. The browser runs the React interface. A Node.js server receives uploads and decides which engine handles them. A Python server holds the trained models in memory. Node.js cannot run a PyTorch model directly, so it forwards the image to the Python service. This separation also lets each part be replaced or scaled on its own.</p>
+<pre>
+ Browser (React + Vite, port 5173)
+        |  POST /api/{disease|crop|pest|weed}?engine=local|gemini
+        v
+ Node.js / Express backend (port 5000)
+        |  validates file, picks engine
+        |-----------------------------+
+        v                             v
+ Local engine                   Gemini engine
+ POST /predict/{task}           HTTPS call to Google
+        |                       (needs API key, internet)
+        v
+ Python FastAPI model service (port 8000)
+        |-- ResNet18   (disease, crop)
+        |-- YOLOv8     (pest, weed)
+</pre>
+<p>During development the Vite server proxies every request that starts with <code>/api</code> to port 5000, so the browser sees one origin and no extra cross-origin setup is needed.</p>
+<h2>5.2 Design Decisions</h2>
+<table>
+<tr><th>Decision</th><th>Reason</th></tr>
+<tr><td>Separate Python model service</td><td>PyTorch and Ultralytics are Python libraries. Keeping them in their own process keeps the Node.js code simple and allows the model service to run on a different machine.</td></tr>
+<tr><td>Engine abstraction in the backend</td><td>Every engine has the same interface, so a new engine is one new file and one line in a list.</td></tr>
+<tr><td>Crop type from disease probabilities</td><td>The disease class names already contain the crop. Summing probabilities per crop needs no extra data and no extra training.</td></tr>
+<tr><td>Two separate YOLO models</td><td>Pests and weeds come from different datasets with different classes. Separate models avoid one task hurting the other.</td></tr>
+<tr><td>Files kept in memory</td><td>Multer memory storage means no uploaded photo is saved on the server disk.</td></tr>
+<tr><td>Free weather services without keys</td><td>Farmers and students can run the project without registration or cost.</td></tr>
+<tr><td>Settings saved in the browser</td><td>Language, theme and location are stored in <code>localStorage</code>, so no user account or database is needed.</td></tr>
+</table>
+<h2>5.3 Data Flow for a Disease Analysis</h2>
+<ol>
+<li>The user selects a file. The page checks the type (JPEG or PNG) and the size (up to 5 MB) and shows a preview.</li>
+<li>On pressing <i>Analyze</i>, the page sends a multipart POST request to <code>/api/disease?engine=local</code>.</li>
+<li>The Express server checks that a file is present, that the engine exists and supports the task, and that the engine is available.</li>
+<li>The local engine builds a new multipart request and posts the image to <code>http://localhost:8000/predict/disease</code>.</li>
+<li>The FastAPI service resizes the image to 224 by 224, normalises it, runs the ResNet18 network, applies softmax and returns the three most probable classes.</li>
+<li>Express adds the engine name to the response and returns it to the browser.</li>
+<li>The page shows each class name in the chosen language with a bar that grows to the confidence value.</li>
+</ol>
+<h2>5.4 Module Description</h2>
+<table>
+<tr><th>Module</th><th>Location</th><th>Responsibility</th></tr>
+<tr><td>Data preparation</td><td>model/download_data.py</td><td>Download three Kaggle datasets and merge them into one train and one validation folder.</td></tr>
+<tr><td>Disease training</td><td>model/disease/train.py</td><td>Fine-tune ResNet18 and save the best weights and the class list.</td></tr>
+<tr><td>Pest and weed training</td><td>model/pest_detection/train.py</td><td>Download a YOLO dataset, train YOLOv8 and save pest.pt or weed.pt.</td></tr>
+<tr><td>Model service</td><td>model/api.py</td><td>Load the weights and serve the predict endpoints.</td></tr>
+<tr><td>Backend</td><td>backend/server.js and backend/engines</td><td>Upload handling, validation and engine routing.</td></tr>
+<tr><td>Interface</td><td>frontend/src</td><td>Upload, results, language, theme, weather.</td></tr>
+</table>
+<h2>5.5 API Design</h2>
+<p>The backend exposes a small REST API. All analysis endpoints accept a multipart form with one field named <code>image</code>, and an optional query parameter <code>engine</code> that defaults to <code>local</code>.</p>
+<table>
+<tr><th>Method and path</th><th>Purpose</th><th>Response</th></tr>
+<tr><td>GET /api/health</td><td>Check that the backend is running</td><td>{"status":"ok"}</td></tr>
+<tr><td>GET /api/engines</td><td>List engines, their tasks and availability</td><td>{"engines":[...]}</td></tr>
+<tr><td>POST /api/disease</td><td>Leaf disease classification</td><td>predictions (label, confidence)</td></tr>
+<tr><td>POST /api/crop</td><td>Crop type classification</td><td>predictions (label, confidence)</td></tr>
+<tr><td>POST /api/pest</td><td>Pest detection</td><td>detections (label, confidence, box), count</td></tr>
+<tr><td>POST /api/weed</td><td>Weed detection</td><td>detections (label, confidence, box), count</td></tr>
+</table>
+<p>The model service has matching endpoints under <code>/predict</code> and a <code>/health</code> endpoint. A bounding box is returned as four numbers between 0 and 1: the left, top, right and bottom edges as fractions of the image width and height. Using fractions means the interface can draw the box on the image at any display size.</p>
+<h2>5.6 Error Handling</h2>
+<table>
+<tr><th>Situation</th><th>Status</th><th>Message source</th></tr>
+<tr><td>No file, or a file that is not JPEG or PNG</td><td>400</td><td>Backend</td></tr>
+<tr><td>Unknown engine, or engine does not support the task</td><td>400</td><td>Backend</td></tr>
+<tr><td>Engine not available (for example, no API key)</td><td>503</td><td>Engine</td></tr>
+<tr><td>Model weights not found</td><td>503</td><td>Model service</td></tr>
+<tr><td>Model service not running</td><td>502</td><td>Local engine</td></tr>
+<tr><td>Image cannot be decoded</td><td>400</td><td>Model service</td></tr>
+</table>
+<p>Every failure carries a short readable message, and the interface shows it in a red box under the upload area.</p>
+
+<h1>6. Datasets</h1>
+<h2>6.1 Why Several Datasets</h2>
+<p>No single public dataset covers the crops of interest and the conditions in which a farmer takes photos. PlantVillage is large and clean, but its images are taken in a lab with one leaf on a plain background. A model trained only on it works well on similar images and poorly on a photo taken in a field. The project therefore merges three datasets into one class list. All three are downloaded with the <code>kagglehub</code> library, which does not need a Kaggle login.</p>
+<h2>6.2 Disease Datasets</h2>
+<table>
+<tr><th>No.</th><th>Dataset</th><th>Content</th><th>Use</th></tr>
+<tr><td>1</td><td>New Plant Diseases Dataset (PlantVillage)</td><td>38 classes, about 87,000 lab images</td><td>Its train folder becomes train, its valid folder becomes val.</td></tr>
+<tr><td>2</td><td>Top Agriculture Crop Disease</td><td>Rice (4 classes), wheat (3) and sugarcane (3)</td><td>Split 80 percent train and 20 percent validation per class. Corn and potato folders are skipped because they are copies of PlantVillage.</td></tr>
+<tr><td>3</td><td>PlantDoc</td><td>Real field photos of many crops</td><td>26 folders mapped onto PlantVillage class names. Its train part goes to train, its test part to val.</td></tr>
+</table>
+<p>The merged result has 48 classes: the 38 PlantVillage classes and 10 classes for rice, wheat and sugarcane. They cover 17 crops: apple, blueberry, cherry, corn, grape, orange, peach, bell pepper, potato, raspberry, rice, soybean, squash, strawberry, sugarcane, tomato and wheat.</p>
+<h2>6.3 Merging Procedure</h2>
+<p>The script <code>download_data.py</code> carries out three steps and writes into <code>model/data/disease/train</code> and <code>val</code>.</p>
+<ol>
+<li><b>PlantVillage.</b> It finds the <i>train</i> and <i>valid</i> folders in the download and copies them as they are.</li>
+<li><b>Indian crops.</b> For every class folder except corn and potato it normalises the name (for example <code>Sugarcane__Red_Rot</code> becomes <code>Sugarcane___Red_Rot</code>, using three underscores like PlantVillage), shuffles the images with a fixed random seed of 42, copies 80 percent to train and 20 percent to val, and prefixes the file names with <code>in_</code> to avoid name clashes.</li>
+<li><b>PlantDoc.</b> A dictionary maps PlantDoc folder names to PlantVillage class names, for example <code>Tomato_leaf_late_blight</code> to <code>Tomato___Late_blight</code>. Folders that are not in the dictionary are skipped and printed so that nothing is merged by mistake. Files get the prefix <code>pd_</code>.</li>
+</ol>
+<p>At the end the script prints the number of train and validation classes. The two numbers must be equal, otherwise the validation score would be misleading.</p>
+<h2>6.4 Class Naming Convention</h2>
+<p>Class names follow the PlantVillage form <code>Crop___Condition</code>, with three underscores between the crop and the condition. Examples are <code>Tomato___Late_blight</code> and <code>Apple___healthy</code>. The three Indian crops follow the same form (for example <code>Sugarcane___Red_Rot</code>), although the class list stored with the model has a few names such as <code>Sugarcane_Red_Rot</code> that use one underscore. The function <code>crop_of</code> in the model service therefore splits at three underscores when they are present and at the first underscore otherwise, so both forms give the correct crop name.</p>
+<h2>6.5 Pest and Weed Datasets</h2>
+<table>
+<tr><th>Task</th><th>Dataset</th><th>Size and classes</th><th>Licence</th></tr>
+<tr><td>Pest</td><td>Crop Pests Dataset (AgroPest-12)</td><td>563 MB, 12 classes, YOLO labels</td><td>MIT</td></tr>
+<tr><td>Weed</td><td>Pakistani Cotton Weed Detection Dataset</td><td>1.7 GB, about 9,900 images, 22 classes, YOLO labels</td><td>CC BY 4.0</td></tr>
+</table>
+<p>The 12 pest classes are ants, bees, beetles, caterpillars, earthworms, earwigs, grasshoppers, moths, slugs, snails, wasps and weevils. The weed classes include bindweed, carpetweed and Cynodon dactylon. The weed dataset comes from cotton fields in Pakistan, and weeds in other regions can differ, which is noted as a limit in Chapter 14.</p>
+<h2>6.6 Datasets Considered and Not Used</h2>
+<ul>
+<li>A cotton disease dataset with only two classes, diseased and fresh, was rejected because it cannot name a specific disease and mixes leaves with whole plants.</li>
+<li>A 20,000-image multi-class crop disease set was not added yet. It is large, and some of its classes are pests, not diseases.</li>
+<li>A five-class cotton disease dataset is a candidate for adding cotton later.</li>
+</ul>
+
+<h1>7. Disease and Crop Type Models</h1>
+<h2>7.1 Model Architecture</h2>
+<p>The disease classifier is a ResNet18 from torchvision, created with the default ImageNet weights. The last fully connected layer originally has 1,000 outputs. It is replaced by a new linear layer with one output per class found in the training folder, which is 48 for the merged dataset. All layers remain trainable, so the whole network is fine-tuned and not only the new layer.</p>
+<h2>7.2 Preprocessing and Augmentation</h2>
+<p>Images are converted to 224 by 224 pixels and normalised with the ImageNet mean (0.485, 0.456, 0.406) and standard deviation (0.229, 0.224, 0.225). This normalisation must be the same in training and in the service, because the pretrained filters expect it.</p>
+<p>Training images are augmented so that the model sees more variety than the raw dataset holds:</p>
+<table>
+<tr><th>Augmentation</th><th>Setting</th><th>Purpose</th></tr>
+<tr><td>Random resized crop</td><td>Output 224, scale 50 to 100 percent</td><td>Handles leaves that fill different parts of the frame.</td></tr>
+<tr><td>Horizontal and vertical flip</td><td>Random</td><td>A leaf has no fixed up or left direction.</td></tr>
+<tr><td>Rotation</td><td>Up to 30 degrees</td><td>Phones are held at different angles.</td></tr>
+<tr><td>Colour jitter</td><td>Brightness 0.3, contrast 0.3, saturation 0.3, hue 0.05</td><td>Different light, sun and shade, and different cameras.</td></tr>
+</table>
+<p>Validation images are only resized and normalised, so the score reflects the real input.</p>
+<h2>7.3 Training Procedure</h2>
+<table>
+<tr><th>Setting</th><th>Value</th></tr>
+<tr><td>Loss function</td><td>Cross-entropy</td></tr>
+<tr><td>Optimiser</td><td>Adam, learning rate 0.001</td></tr>
+<tr><td>Batch size</td><td>32 (changeable with --batch)</td></tr>
+<tr><td>Epochs</td><td>5 by default (changeable with --epochs)</td></tr>
+<tr><td>Device</td><td>CUDA if available, otherwise CPU</td></tr>
+<tr><td>Data loading</td><td>Two worker processes, shuffled training data</td></tr>
+</table>
+<p>After each epoch the model is evaluated on the validation folder. If the validation accuracy is the best so far, the weights are written to <code>weights/model.pt</code> and the class list to <code>weights/classes.json</code>. The saved model is therefore the best epoch, not the last one. The command is:</p>
+<pre>python disease/train.py --epochs 5</pre>
+<h2>7.4 Training Environment</h2>
+<p>Training runs on Google Colab with a free T4 GPU, in five notebook cells: check the GPU, clone the repository, download and merge the datasets (about 8 GB), run the training script, and download the two result files. The datasets and weights are not stored in Git by default, because they are large. The disease weights, about 45 MB, were added with <code>git add -f</code> so a fresh clone already contains them.</p>
+<h2>7.5 Inference</h2>
+<p>The model service loads the weights on the first request, not at start-up, and keeps the model in memory. It rebuilds a ResNet18, sets the last layer to the size of the class list, loads the saved state and switches to evaluation mode. For each request it decodes the image, converts it to RGB, applies the validation transform, runs the network without gradients and applies softmax. The three most probable classes are returned with their probabilities rounded to four decimals.</p>
+<p>If the weights file does not exist, the service answers with status 503 and the message <i>Disease model not trained yet</i>, which the interface shows to the user.</p>
+<h2>7.6 Crop Type Identification</h2>
+<p>The crop type is not a separate model. The service takes the 48 class probabilities, finds the crop of each class from its name, and adds the probabilities of all classes that belong to the same crop. The three crops with the highest totals are returned. For example, if a photo gives 0.60 to <code>Tomato___Late_blight</code> and 0.25 to <code>Tomato___Early_blight</code>, the crop total for tomato is 0.85 even though no single tomato class reached that value.</p>
+<p>This approach has two advantages. It needs no extra dataset or training. It also gives a more stable answer than a disease label, because the model may confuse two diseases of the same crop but still be sure about the crop. Its limit is that it only knows the crops that the disease model knows.</p>
+<h2>7.7 Results</h2>
+<table>
+<tr><th>Model or test</th><th>Result</th></tr>
+<tr><td>First model, 38 PlantVillage classes</td><td>Validation accuracy 0.98</td></tr>
+<tr><td>Final model, 48 merged classes: 38 sample photos, one per PlantVillage class</td><td>37 of 38 correct. The only miss was <i>Strawberry___healthy</i>, predicted as <i>Apple___healthy</i>.</td></tr>
+<tr><td>Crop type on the same 38 photos</td><td>37 of 38 correct (the same miss).</td></tr>
+<tr><td>Two real field photos of potato late blight</td><td>Both predicted as <i>Potato___Late_blight</i>, with low confidence (31 and 39 percent). The first 38-class model got both wrong.</td></tr>
+</table>
+<p>The validation accuracy of the final 48-class model was not written down at the time of training, so it is not reported here. The 38-photo test uses images from the PlantVillage validation part, so it measures lab-style images and is easier than real use. The two field photos show the benefit of adding PlantDoc, but they are too few to give a percentage. Rice, wheat and sugarcane have not been tested in the application, and sugarcane has only 80 training photos per class, so it is the weakest of the crops.</p>
+
+<h1>8. Pest and Weed Detection</h1>
+<h2>8.1 Why Object Detection</h2>
+<p>A disease photo usually shows one leaf, and one label describes it. A pest or weed photo shows a scene in which several objects may appear. The farmer needs to know what is present and where, and a count helps to judge how serious the infestation is. Detection gives all three.</p>
+<h2>8.2 Model and Training</h2>
+<p>The script <code>pest_detection/train.py</code> trains a YOLOv8 model for a chosen task. It downloads the dataset for the task with <code>kagglehub</code>, finds the images and the dataset configuration file (a YAML file that lists the image folders and class names), builds a configuration with the correct paths, starts the Ultralytics trainer, and copies the best weights to <code>weights/pest.pt</code> or <code>weights/weed.pt</code>. The class names are stored inside the weight file, so the service needs no separate class list.</p>
+<pre>python pest_detection/train.py --task pest
+python pest_detection/train.py --task weed</pre>
+<table>
+<tr><th>Option</th><th>Use</th></tr>
+<tr><td>--epochs</td><td>Number of epochs (default 30)</td></tr>
+<tr><td>--model</td><td>yolov8n.pt for speed, yolov8m.pt for accuracy</td></tr>
+<tr><td>--batch, --imgsz</td><td>Batch size and training image size</td></tr>
+<tr><td>--fraction</td><td>Use only part of the data, for example 0.3, to test the whole pipeline quickly</td></tr>
+</table>
+<h2>8.3 Inference</h2>
+<p>For a request the service loads the matching weight file once and keeps it in memory. It runs the detector at an image size of 640 with a confidence threshold of 0.25, so weak detections are dropped. For each box it returns the class name, the confidence, and the box as four fractions of the image size. The list is sorted by confidence, limited to 50 entries, and a count is added. If the weight file is missing, the service answers with status 503 and tells the user which training command to run.</p>
+<h2>8.4 Results</h2>
+<table>
+<tr><th>Measure</th><th>Pest model</th></tr>
+<tr><td>mAP50</td><td>0.78</td></tr>
+<tr><td>mAP50-95</td><td>0.46</td></tr>
+<tr><td>Precision</td><td>0.80</td></tr>
+<tr><td>Recall</td><td>0.73</td></tr>
+<tr><td>Test set</td><td>546 images of AgroPest-12, evaluated on CPU</td></tr>
+</table>
+<p>On 24 hand-picked photographs, two for each of the 12 classes, the top detection had the correct class in 17 cases. Beetles, weevils, bees, wasps and earwigs were often confused with one another, which is understandable because they have similar body shapes at low resolution.</p>
+<p>The weed model was trained on 22 classes. Its mAP50 was printed at the end of the Colab run but was not recorded, and the model has not been tested on real weed photos in this project. The report therefore makes no accuracy claim for weeds.</p>
+
