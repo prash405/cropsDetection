@@ -269,7 +269,13 @@ Endpoints: `POST /predict/pest` and `/predict/weed` on the model service, `/api/
 
 ## 12.1 Online model (AgroScan Pro, Gemini)
 
-The "Model" dropdown above the upload box switches between `AgroScan` (our own models, offline) and `AgroScan Pro` (Google Gemini, online). Pro works for all four tasks: disease, crop type, pest and weed. The key goes in `backend/.env` as `GEMINI_API_KEY=...` (the file is not in Git). Restart the backend after changing it.
+The "Model" dropdown above the upload box switches between `AgroScan` (our own models, offline) and `AgroScan Pro` (Google Gemini, online). Pro works for all four tasks: disease, crop type, pest and weed. The key goes in `backend/.env` as `GEMINI_API_KEY=...`. That file is not in Git, so everyone who clones the repo must make their own:
+1. Get a free key at https://aistudio.google.com/apikey (needs a Google account).
+2. In the `backend` folder copy `.env.example` to `.env` (`copy .env.example .env`).
+3. Open `.env` and paste the key after `GEMINI_API_KEY=`. No quotes and no spaces.
+4. Restart the backend (`npm start`). The Model dropdown then lets you pick AgroScan Pro. Without a key it shows "API key not set" and the offline AgroScan model keeps working.
+
+Never commit your key. The repo is public, and a key pushed to it can be found and used by others within minutes.
 - The photo is sent to Google when Pro is selected. The local model keeps it on your computer.
 - Pest and weed boxes from Pro come from the language model's own box output. The confidence value is what the model says about itself, not a measured probability.
 - Pro names pests and weeds freely in English, so names outside the 12 trained pest classes are not translated into Marathi or Hindi.

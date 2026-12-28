@@ -62,6 +62,14 @@ Install packages:
 If "activate" says scripts are disabled, run this once and retry:
     Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 
+Optional, for the online "AgroScan Pro" model only (the offline model works without it):
+    1. Get a free key at https://aistudio.google.com/apikey
+    2. cd backend
+       copy .env.example .env
+    3. Open backend\.env and paste the key after GEMINI_API_KEY=   (no quotes, no spaces)
+    4. Restart the backend.
+    Never commit .env or share your key. The repo is public.
+
 
 EVERY TIME YOU WANT TO RUN THE APP
 ----------------------------------
